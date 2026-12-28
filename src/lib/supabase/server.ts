@@ -19,14 +19,12 @@ const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 if (typeof window === 'undefined') {
   if (!supabaseServiceKey) {
     console.error(
-      'SUPABASE_SERVICE_ROLE_KEY environment variable is missing. '
-      'Server-side Supabase operations cannot proceed.'
+      `SUPABASE_SERVICE_ROLE_KEY environment variable is missing. Server-side Supabase operations cannot proceed.`
     );
   }
   if (!supabaseUrl) {
     console.error(
-      'NEXT_PUBLIC_SUPABASE_URL environment variable is missing. '
-      'Client-side Supabase operations cannot proceed.'
+      `NEXT_PUBLIC_SUPABASE_URL environment variable is missing. Client-side Supabase operations cannot proceed.`
     );
   }
 }
@@ -69,7 +67,9 @@ export type PokemonSeedState = {
 
 /**
  * Check if Pokemon catalog has been seeded
- * Returns true if the seed has been completed, false otherwise
+ * Returns true if the seed has been completed, false otherwise.
+ * In a real implementation, this would query the database.
+ * For now, returns false as seed hasn't been run yet.
  */
 export const isCatalogSeeded = (): boolean => {
   // In a real implementation, this would query the database
@@ -79,6 +79,8 @@ export const isCatalogSeeded = (): boolean => {
 
 /**
  * Get the current seed state from the database
+ * In a real implementation, this would query the database.
+ * For now, returns the initial seed state with completed=false.
  */
 export const getSeedState = (): PokemonSeedState => {
   // In a real implementation, this would query the database
@@ -93,7 +95,10 @@ export const getSeedState = (): PokemonSeedState => {
 
 /**
  * Mark the Pokemon catalog as seeded
- * This should be called after the initial PokeAPI seed is complete
+ * This should be called after the initial PokeAPI seed is complete.
+ * In a real implementation, this would update the database
+ * to mark the seed as completed.
+ * For now, this is a no-op placeholder.
  */
 export const markCatalogSeeded = (): void => {
   // In a real implementation, this would update the database

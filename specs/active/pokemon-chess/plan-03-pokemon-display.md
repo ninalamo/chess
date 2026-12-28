@@ -126,42 +126,42 @@ Plan-03 extends plan-02's setup/board, establishes Supabase server/catalog found
 - **Verify:** `npm run test:integration -- src/server/pokemon/__tests__/catalog-migration.integration.test.ts` -> passes against the cloud project after migration `0001` is applied and `.env.local` is set.
 
 ### T-02: One-time PokeAPI seed and Supabase catalog service
-- **Status:** pending
+- **Status:** done
 - **Covers:** AC-2, AC-3, AC-14
 - **Files:** `src/lib/pokemon/types.ts` (new), `src/server/pokemon/roster.ts` (new), `src/server/pokemon/seed.ts` (new), `src/server/pokemon/catalog.ts` (new), `src/server/pokemon/__tests__/seed.test.ts` (new), `src/server/pokemon/__tests__/seed.integration.test.ts` (new)
 - **Change:** Failing unit tests first with injected fake fetch/storage/DB. `types.ts` defines `PIECE_GROUPS`, `PieceGroup`, `PokemonEntry {id,name,spriteUrl}`, `PokemonCatalog {pokemon}`, `PieceAssignments`, `PieceAssignmentDraft`. `roster.ts` lists Kanto IDs 1-151. `seed.ts` implements `ensurePokemonSeeded()`: claim lock; if not completed, fetch `https://pokeapi.co/api/v2/pokemon/{id}` for 151 IDs with concurrency 8, require `name` and `sprites.front_default`, download each PNG once, upload to `pokemon/{id}.png` (`upsert:true`), upsert 151 catalog rows, mark completed; release lock on failure with sanitized error. Completed marker returns before any PokeAPI call; busy throws `SeedInProgressError`; retries are idempotent. `catalog.ts` reads only Postgres and returns 151 entries with Storage public URLs.
 - **Verify:** `npm run test:integration -- src/server/pokemon/__tests__/seed.integration.test.ts` -> 151 catalog rows + 151 existing Storage objects; a second `ensurePokemonSeeded()` call makes zero PokeAPI requests (spy counter).
 
 ### T-03: Catalog API route, startup provider, and image host config
-- **Status:** pending
+- **Status:** done
 - **Covers:** AC-2, AC-3, AC-14
 - **Files:** `src/app/api/pokemon/catalog/route.ts` (new), `src/components/providers/PokemonCatalogProvider.tsx` (new), `src/app/layout.tsx` (modify), `next.config.ts` (modify), `src/app/api/pokemon/__tests__/catalog-route.test.ts` (new), `src/components/providers/__tests__/PokemonCatalogProvider.test.tsx` (new)
 - **Change:** `GET /api/pokemon/catalog` (Node runtime, `force-dynamic`, `maxDuration = 300`) runs the seed/catalog service and returns `{ pokemon: PokemonEntry[] }`; `SeedInProgressError` maps to 503 + `Retry-After: 2`; failures map to 502 generic non-secret message. Mount `PokemonCatalogProvider` in root layout: fetch once on startup (StrictMode-safe), bounded retry on 503, expose `{status, catalog, error, retry}`, never call PokeAPI. Extend `next.config.ts` `images.remotePatterns` for the Supabase Storage host and path `/storage/v1/object/public/pokemon/**`.
 - **Verify:** `npm run test:unit -- src/components/providers/__tests__/PokemonCatalogProvider.test.tsx` -> catalog fetched once on mount, 503 retry works, loading/ready/error/retry states exposed.
 
 ### T-04: Piece-assignment validation and disjoint AI assignment helpers
-- **Status:** pending
+- **Status:** done
 - **Covers:** AC-2, AC-3, AC-14, AC-25, AC-26
 - **Files:** `src/lib/pokemon/assignments.ts` (new), `src/lib/pokemon/__tests__/assignments.test.ts` (new)
 - **Change:** Failing pure unit tests first. Implement `validatePieceAssignments(value, catalogIds)` requiring exactly the six piece-group keys, every ID present in the catalog, and six distinct IDs within the player's own set (cross-player overlap is not checked here). Implement `assignAiPokemon(humanAssignments, catalog, rng?)` requiring valid human assignments and deterministically selecting six distinct catalog IDs excluding all human IDs (fixed-seed default RNG, injectable for tests). Implement `sameAssignments`/lookup helpers if needed by render code. No UI, network, or rules imports.
 - **Verify:** `npm run test:unit -- src/lib/pokemon/__tests__/assignments.test.ts` -> all tests pass (complete six, missing group, unknown ID, duplicate own ID, AI disjoint/distinct/deterministic).
 
 ### T-05: Versus-AI setup with display selector and slot-first assignment picker
-- **Status:** pending
+- **Status:** done
 - **Covers:** AC-2
 - **Files:** `src/components/setup/DisplaySelector.tsx` (new), `src/components/setup/PieceAssignmentPicker.tsx` (new), `src/lib/game/ai-setup.ts` (modify), `src/components/setup/GameSetup.tsx` (modify), `src/components/setup/__tests__/GameSetup.test.tsx` (modify), `src/components/setup/__tests__/PokemonCustomization.test.tsx` (new)
 - **Change:** Failing RTL tests first. Extend one-shot `AiSetup` to `{ difficulty, display: 'classic' | 'pokemon', assignments: PieceAssignments | null }`; missing `display` defaults to classic. `DisplaySelector` defaults to Classic; Classic hides the picker, stores `assignments: null`, needs no Pokemon, and never blocks on catalog loading. Pokemon shows six labeled slots (Pawns, Knights, Bishops, Rooks, Queen, King); selecting a slot opens one searchable, keyboard-accessible 151-Pokemon grid from the catalog context, chosen sprites fill slots, and the current player's already-used IDs are disabled. Start/Create is disabled while any group is missing or duplicated and any direct invalid submission is rejected with a visible validation error, remaining on setup (supports AC-25); switching back to Classic clears assignments. When Pokemon display is chosen, handle catalog loading/error/retry. Starting versus-AI still needs no join code and keeps difficulty. Reopening setup never reserves previous Pokemon (supports AC-26). No AI assignment preview in setup.
 - **Verify:** `npm run test:unit -- src/components/setup/__tests__/PokemonCustomization.test.tsx` -> all tests pass.
 
 ### T-06: Pokemon piece rendering, side chips, and generic side markers
-- **Status:** pending
+- **Status:** done
 - **Covers:** AC-3
 - **Files:** `src/components/chess/PokemonPiece.tsx` (new), `src/components/game/PlayerStrip.tsx` (new), `src/components/chess/ChessBoard.tsx` (modify), `src/components/chess/__tests__/PokemonDisplay.test.tsx` (new)
 - **Change:** Failing RTL tests first. Extend `ChessBoard` props compatibly with `display: 'classic' | 'pokemon'` (default classic), `pieceAssignments?: { w: PieceAssignments; b: PieceAssignments }`, and `catalog?: PokemonCatalog`. Classic rendering is unchanged and shows no Pokemon artwork. Pokemon mode renders every occupied square via `PokemonPiece`: it resolves the piece's side assignment for the piece's group (`p/n/b/r/q/k`), shows that Pokemon's Storage sprite, and always renders an explicit White/Black side chip (`data-side` plus visible/tint/badge and side-specific accessible label). All pawns of a side share one sprite, both knights/bishops/rooks share their group's sprite, queen and king use their own assignments. `PlayerStrip` shows generic White/Black side markers only — never Pokemon avatars or player Pokemon images — in both displays, with no Pokemon artwork in classic. Tests assert 32 piece images, per-side six distinct sprites, uniform group mapping, side chips on every piece, both generic side markers, and distinguishability when both sides use the same Pokemon.
 - **Verify:** `npm run test:unit -- src/components/chess/__tests__/PokemonDisplay.test.tsx` -> all tests pass.
 
 ### T-07: AI game Pokemon flow, disjoint AI assignment, and rule invariance
-- **Status:** pending
+- **Status:** done
 - **Covers:** AC-5, AC-14
 - **Files:** `src/components/game/AiGame.tsx` (modify), `src/components/game/__tests__/AiGame.test.tsx` (modify), `src/components/game/__tests__/AiGameTheme.test.tsx` (new)
 - **Change:** Failing tests first. `AiGame` reads the extended one-shot setup and, when Pokemon display is selected, validates the human's six assignments via `validatePieceAssignments` (invalid stored setup starts no game and returns to setup with an error). Pokemon display resolves the human's six assignments against the catalog context and, once at game start, computes the AI's six via `assignAiPokemon` (memoized/stable, never regenerated on re-render, never player-selectable, no setup preview). Render themed `ChessBoard`, `GameStatus`, and `PlayerStrip`; classic renders glyphs, no Pokemon images, and never waits on the catalog. When Pokemon display is selected, handle catalog loading/error before game start. No display/assignment controls exist during play. Prove AC-5 by running the same move sequence with an identical injected AI provider in classic and Pokemon games and asserting identical snapshots, turns, and final result; no display/assignment field is passed to `useAiGame`/`ChessGame`. Verify AI assignments are six distinct catalog IDs disjoint from the human's six, a themed finished game shows the result with a locked board, and a new setup after finishing accepts the same Pokemon again.

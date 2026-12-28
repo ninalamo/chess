@@ -12,6 +12,16 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // Enable Supabase Storage image loading via next/image
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "*.supabase.co",
+        pathname: "/storage/v1/object/public/pokemon/**",
+      },
+    ],
+  },
 };
 
 export default nextConfig;
