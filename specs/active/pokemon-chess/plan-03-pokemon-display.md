@@ -119,7 +119,7 @@ Plan-03 extends plan-02's setup/board, establishes Supabase server/catalog found
 ## Tasks (Implementation Slices)
 
 ### T-01: Supabase catalog migration, Storage bucket, and integration harness
-- **Status:** pending
+- **Status:** in-progress
 - **Covers:** AC-2, AC-3, AC-14
 - **Files:** `package.json`, `package-lock.json` (modify: add `@supabase/supabase-js@2.121.0`, script `test:integration`), `.env.example` (new: URL, anon key, server-only service key), `vitest.integration.config.ts` (new), `src/lib/supabase/server.ts` (new), `supabase/migrations/0001_pokemon_catalog.sql` (new), `src/server/pokemon/__tests__/catalog-migration.integration.test.ts` (new)
 - **Change:** Add a Node-env Vitest integration config loading `.env.local` with script `test:integration` (`vitest run --config vitest.integration.config.ts`), and a lazy service-role Supabase server helper (fails fast if env missing; never logs keys). Migration creates `pokemon_catalog` (id = PokeAPI id, name, sprite_path, display_order, constraints), singleton `pokemon_seed_state`, atomic SQL functions `claim_pokemon_seed(lock_seconds)`, `finish_pokemon_seed()`, `release_pokemon_seed(error)` executable only by `service_role`, RLS (catalog public select; seed state has no public policy), and public-read Storage bucket `pokemon`. Integration test asserts tables/functions/bucket exist and claim/completed/busy/release transitions work, snapshotting and restoring the singleton seed row.

@@ -111,21 +111,21 @@ Plan-02 depends on plan-01; its setup and board components are extended by plans
 - **Verify:** `npm run test:unit -- src/lib/ai/__tests__/ai-provider.test.ts` -> all tests pass.
 
 ### T-02: Home setup for versus-AI
-- **Status:** pending
+- **Status:** in-progress
 - **Covers:** AC-15
 - **Files:** `src/components/setup/GameSetup.tsx` (new), `src/lib/game/ai-setup.ts` (new), `src/app/page.tsx` (modify), `src/app/page.test.tsx` (modify), `src/components/setup/__tests__/GameSetup.test.tsx` (new)
 - **Change:** Failing RTL tests first for a home setup with Easy/Medium/Hard difficulty choices, a Start versus-AI action, and no join-code input. On start, write one-shot setup (`{ difficulty }`) to `sessionStorage` and navigate to `/game/ai`. Render classic chess only (no Pokemon choice or piece-group assignment yet, supporting AC-1's default). Use accessible roles/labels and keyboard-operable controls.
 - **Verify:** `npm run test:unit -- src/components/setup/__tests__/GameSetup.test.tsx` -> all tests pass.
 
 ### T-03: AI game state hook
-- **Status:** pending
+- **Status:** in-progress
 - **Files:** `src/lib/game/use-ai-game.ts` (new), `src/lib/game/__tests__/use-ai-game.test.ts` (new)
 - **Covers:** AC-15, AC-16
 - **Change:** Failing hook tests first for `useAiGame({ difficulty, provider? })`: starts a `ChessGame` from the standard initial position with human White to move first; `submitHumanMove(input)` applies a White move (promotion input respected) and rejects moves when it is not White's turn or the game has ended with state unchanged. When the snapshot shows Black to move and the game is ongoing, an effect invokes the AI provider and applies its Black move automatically exactly once (guard StrictMode double-invocation) and returns the turn to White. Inject the provider in tests.
 - **Verify:** `npm run test:unit -- src/lib/game/__tests__/use-ai-game.test.ts` -> all tests pass.
 
 ### T-04: Classic board, promotion picker, and status UI
-- **Status:** pending
+- **Status:** done
 - **Covers:** AC-15, AC-16
 - **Files:** `src/components/chess/ChessBoard.tsx` (new), `src/components/chess/PromotionPicker.tsx` (new), `src/components/game/GameStatus.tsx` (new), `src/components/chess/__tests__/ChessBoard.test.tsx` (new)
 - **Change:** Failing RTL tests first for an accessible 8x8 board (White at bottom) rendering classic piece glyphs from `GameSnapshot` with `viewerColor` and optional `onMove`. Clicking a movable own piece selects it; clicking a destination emits the move; own-turn/opponent-piece/out-of-turn selection never emits. A pawn reaching the last rank opens PromotionPicker (Queen/Rook/Bishop/Knight) and emits only after a choice. When the game has ended, selection is disabled and GameStatus shows winner/draw; otherwise it shows side to move and check. Keep piece rendering isolated so plan-03 can add a Pokemon renderer and plans 04-05 can reuse the board.
