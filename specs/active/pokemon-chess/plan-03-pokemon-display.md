@@ -6,7 +6,7 @@ covers: [AC-2, AC-3, AC-5, AC-14]
 supports: [AC-1, AC-4, AC-24, AC-25, AC-26]
 depends-on: plan-02
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 ---
 
 # Plan 03: PokeAPI-Seeded Pokemon Catalog, Piece-Group Assignments, and Display
@@ -161,7 +161,7 @@ Plan-03 extends plan-02's setup/board, establishes Supabase server/catalog found
 - **Verify:** `npm run test:unit -- src/components/chess/__tests__/PokemonDisplay.test.tsx` -> all tests pass.
 
 ### T-07: AI game Pokemon flow, disjoint AI assignment, and rule invariance
-- **Status:** pending
+- **Status:** done
 - **Covers:** AC-5, AC-14
 - **Files:** `src/components/game/AiGame.tsx` (modify), `src/components/game/__tests__/AiGame.test.tsx` (modify), `src/components/game/__tests__/AiGameTheme.test.tsx` (new)
 - **Change:** Failing tests first. `AiGame` reads the extended one-shot setup and, when Pokemon display is selected, validates the human's six assignments via `validatePieceAssignments` (invalid stored setup starts no game and returns to setup with an error). Pokemon display resolves the human's six assignments against the catalog context and, once at game start, computes the AI's six via `assignAiPokemon` (memoized/stable, never regenerated on re-render, never player-selectable, no setup preview). Render themed `ChessBoard`, `GameStatus`, and `PlayerStrip`; classic renders glyphs, no Pokemon images, and never waits on the catalog. When Pokemon display is selected, handle catalog loading/error before game start. No display/assignment controls exist during play. Prove AC-5 by running the same move sequence with an identical injected AI provider in classic and Pokemon games and asserting identical snapshots, turns, and final result; no display/assignment field is passed to `useAiGame`/`ChessGame`. Verify AI assignments are six distinct catalog IDs disjoint from the human's six, a themed finished game shows the result with a locked board, and a new setup after finishing accepts the same Pokemon again.

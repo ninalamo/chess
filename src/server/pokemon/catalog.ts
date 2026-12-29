@@ -9,8 +9,13 @@
  * in `seed.ts`.
  */
 
-import type { PokemonEntry, PokemonCatalog, PieceAssignments } from '../lib/pokemon/types';
-import type { KANTO_POKEMON_IDS } from './roster';
+import type {
+  PokemonEntry,
+  PokemonCatalog,
+  PieceAssignments,
+  PieceGroup,
+} from '@/lib/pokemon/types';
+import { KANTO_POKEMON_IDS } from './roster';
 
 // In a real implementation, this would query Postgres via Supabase.
 // For now, it provides the type contract and mock data structure.

@@ -1,3 +1,4 @@
+"use client";
 /**
  * PokemonCatalogProvider
  * 
@@ -16,8 +17,8 @@
  * is available app-wide without re-fetching on every page.
  */
 import { createContext, useContext, useEffect, useState } from "react";
-import { getCurrentCatalog } from "@/server/pokemon/catalog";
-import type { PokemonEntry, PokemonCatalog } from "@/server/pokemon/types";
+import { fetchPokemonCatalog } from "@/server/pokemon/catalog";
+import type { PokemonCatalog } from "@/lib/pokemon/types";
 
 export type PokemonCatalogContextValue = {
   status: "loading" | "ready" | "error" | "empty";
@@ -25,6 +26,18 @@ export type PokemonCatalogContextValue = {
   error: string | null;
   retry: () => void;
 };
+
+function getErrorStatus(err: unknown): number | undefined {
+  if (typeof err === "object" && err !== null && "status" in err) {
+    const status = (err as { status?: unknown }).status;
+    return typeof status === "number" ? status : undefined;
+  }
+  return undefined;
+}
+
+function getErrorMessage(err: unknown): string {
+  return err instanceof Error ? err.message : "";
+}
 
 /** React Context for Pokemon catalog state */
 const PokemonCatalogContext = createContext<PokemonCatalogContextValue>({
@@ -52,7 +65,6 @@ export const PokemonCatalogProvider = ({
   const [status, setStatus] = useState<"loading" | "ready" | "error" | "empty">("loading");
   const [catalog, setCatalog] = useState<PokemonCatalog | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [didRetry, setDidRetry] = useState(false);
 
   // Fetch catalog once on mount - StrictMode safe because effect runs once even with double-render
   useEffect(() => {
@@ -61,19 +73,20 @@ export const PokemonCatalogProvider = ({
     const fetchCatalog = async () => {
       try {
         setStatus("loading");
-        const result = await getCurrentCatalog();
+        const result = await fetchPokemonCatalog();
 
         if (!ignored) {
           setCatalog(result);
           setStatus("ready");
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         if (!ignored) {
           // Distinguish between seed-in-progress (503) and other errors
-          if (err.status === 503 || err.message?.includes("Seed in progress")) {
+          const status = getErrorStatus(err);
+          if (status === 503 || getErrorMessage(err).includes("Seed in progress")) {
             setStatus("error");
             setError("Catalog seeding in progress. Please wait and retry.");
-          } else if (err.status === 502) {
+          } else if (status === 502) {
             setStatus("error");
             setError("Catalog unavailable. Please try again later.");
           } else {
@@ -93,29 +106,20 @@ export const PokemonCatalogProvider = ({
   }, []); // Empty dependency array ensures this runs only once on initial mount
 
   const retry = async () => {
-    setDidRetry(true);
     setStatus("loading");
     setError(null);
 
     try {
-      // Reset seed state to allow re-seeding
-      // In a real implementation, this would involve more nuanced state management
-      const { isSeedCompleted: check } = await import("@/server/pokemon/seed");
-      // We can't easily reset the module-level state, so just try fetching again
-      const result = await import("@/server/pokemon/catalog").then(
-        (mod) => mod.fetchPokemonCatalog()
-      );
+      const result = await fetchPokemonCatalog();
       setCatalog(result);
       setStatus("ready");
-    } catch (err: any) {
-      if (!didRetry) {
-        setStatus("error");
-        setError(
-          err.status === 503
-            ? "Seed still in progress. Please wait a moment and retry."
-            : "Failed to load catalog. Please try again."
-        );
-      }
+    } catch (err: unknown) {
+      setStatus("error");
+      setError(
+        getErrorStatus(err) === 503
+          ? "Seed still in progress. Please wait a moment and retry."
+          : "Failed to load catalog. Please try again."
+      );
     }
   };
 

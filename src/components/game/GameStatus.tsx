@@ -1,6 +1,12 @@
-import { ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 
-export type GameStatus = "ongoing" | "check" | "checkmate" | "stalemate" | "draw-by-fifty-moves" | "draw-by-insufficient-material";
+export type GameStatus =
+  | "ongoing"
+  | "check"
+  | "checkmate"
+  | "stalemate"
+  | "draw-by-fifty-moves"
+  | "draw-by-insufficient-material";
 
 export interface GameStatusProps {
   status: GameStatus;
@@ -15,6 +21,35 @@ export interface GameStatusProps {
   onMove?: "w" | "b";
 }
 
+function getStatusMessage(
+  status: GameStatus,
+  winner: GameStatusProps["winner"],
+  drawReason: GameStatusProps["drawReason"],
+  viewerColor: GameStatusProps["viewerColor"]
+): string {
+  switch (status) {
+    case "checkmate":
+      return winner === viewerColor
+        ? "Checkmate! You win."
+        : "Checkmate! You lose.";
+    case "stalemate":
+      return "Stalemate - draw.";
+    case "draw-by-fifty-moves":
+      return "Draw by fifty-move rule.";
+    case "draw-by-insufficient-material":
+      return "Draw by insufficient material.";
+    case "check":
+      return "Check!";
+    default:
+      if (drawReason === "threefold") return "Draw by threefold repetition.";
+      if (drawReason === "fifty-move") return "Draw by fifty-move rule.";
+      if (drawReason === "insufficient-material") {
+        return "Draw by insufficient material.";
+      }
+      return "";
+  }
+}
+
 export const GameStatus: React.FC<GameStatusProps> = ({
   status,
   check,
@@ -23,50 +58,16 @@ export const GameStatus: React.FC<GameStatusProps> = ({
   viewerColor,
   onMove,
 }): ReactNode => {
-  const [displayMessage, setDisplayMessage] = useState("");
-
-  // Determine what to display based on game state
-  useStateEffect(() => {
-    switch (status) {
-      case "checkmate":
-        setDisplayMessage(
-          winner === viewerColor
-            ? "Checkmate! You win."
-            : "Checkmate! You lose."
-        );
-        break;
-      case "stalemate":
-        setDisplayMessage("Stalemate - draw.");
-        break;
-      case "draw-by-fifty-moves":
-        setDisplayMessage("Draw by fifty-move rule.");
-        break;
-      case "draw-by-insufficient-material":
-        setDisplayMessage("Draw by insufficient material.");
-        break;
-      case "check":
-        setDisplayMessage("Check!");
-        break;
-      default:
-        setDisplayMessage("");
-    }
-  }, [status, check, winner, viewerColor]);
+  const displayMessage = getStatusMessage(status, winner, drawReason, viewerColor);
 
   return (
     <div className="game-status p-4 text-center">
-      <h3 className="font-medium mb-2">
-        {displayMessage || "Chess Game"}
-      </h3>
+      <h3 className="font-medium mb-2">{displayMessage || "Chess Game"}</h3>
       <p className="text-sm text-zinc-600">
-        {status} {check ? "— Check" : ""}{" "}
-        {winner ? `${winner.toUpperCase()} to move` : ""}
+        {status}
+        {check ? " — Check" : ""}
+        {onMove ? ` ${onMove.toUpperCase()} to move` : ""}
       </p>
     </div>
   );
 };
-
-// Hook for useStateEffect - this is a simplified version
-// In real usage, import from react directly
-function useStateEffect(effect: Function, deps: any[]) {
-  React.useEffect(effect, deps);
-}
