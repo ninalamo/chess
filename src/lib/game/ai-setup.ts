@@ -1,8 +1,10 @@
+import type { PieceAssignments } from "@/lib/pokemon/types";
+
 /** AI one-shot setup stored in sessionStorage */
 export interface AiSetup {
   difficulty: "easy" | "medium" | "hard";
   display: "classic" | "pokemon";
-  assignments: readonly string[] | null;
+  assignments: PieceAssignments | null;
 }
 
 /** Load the one-shot AI setup from sessionStorage and remove it */

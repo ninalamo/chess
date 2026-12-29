@@ -1,4 +1,6 @@
 import { ReactNode } from "react";
+import type { PokemonEntry, PieceAssignments } from "@/lib/pokemon/types";
+import { PokemonPiece } from "./PokemonPiece";
 
 export type Piece =
   | "p" | "n" | "b" | "r" | "q" | "k";
@@ -16,13 +18,28 @@ export interface SquareProps {
   isPromotion?: boolean;
 }
 
-export const ChessBoard: React.FC<SquareProps> = ({
+export interface ChessBoardProps {
+  squares: Piece[][] | null;
+  viewerColor: ViewerColor;
+  onSelect?: (square: [number, number]) => void;
+  onMove?: (from: [number, number], to: [number, number]) => void;
+  canMove?: boolean;
+  isPromotion?: boolean;
+  display?: "classic" | "pokemon";
+  pieceAssignments?: { w: PieceAssignments; b: PieceAssignments } | null;
+  catalog?: PokemonEntry[] | null;
+}
+
+export const ChessBoard: React.FC<ChessBoardProps> = ({
   squares,
   viewerColor,
   onSelect,
   onMove,
   canMove,
   isPromotion,
+  display = "classic",
+  pieceAssignments,
+  catalog,
 }): ReactNode => {
   // Rank 8 (index 0) to rank 1 (index 7)
   // File a-h (index 0-7) to rank 1-8
@@ -52,6 +69,12 @@ export const ChessBoard: React.FC<SquareProps> = ({
       onMove(file, rank);
     };
 
+    // Build side-to-assignment map for Pokemon mode resolution
+    const sideAssignments: Record<string, PieceAssignments | null> = {
+      w: pieceAssignments?.w ?? null,
+      b: pieceAssignments?.b ?? null,
+    };
+
     return (
       <div
         key={square[0] + "-" + square[1]}
@@ -63,7 +86,14 @@ export const ChessBoard: React.FC<SquareProps> = ({
         }}
         onClick={handleClick}
       >
-        {piece && (
+        {piece && display === "pokemon" && pieceAssignments && catalog ? (
+          <PokemonPiece
+            piece={piece}
+            viewerColor={viewerColor}
+            sideAssignments={sideAssignments}
+            catalog={catalog}
+          />
+        ) : piece && display === "classic" ? (
           <span
             className="text-2xl"
             style={{
@@ -72,7 +102,7 @@ export const ChessBoard: React.FC<SquareProps> = ({
           >
             {piece}
           </span>
-        )}
+        ) : null}
       </div>
     );
   };
