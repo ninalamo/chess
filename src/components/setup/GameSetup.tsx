@@ -1,11 +1,12 @@
 import { useState, useEffect } from "react";
-import { use } from "react";
 
 export type Difficulty = "easy" | "medium" | "hard";
 
 import type { PieceAssignments } from "@/lib/pokemon/types";
 
 import { loadAiSetup, hasValidDifficulty } from "@/lib/game/ai-setup";
+import { DisplaySelector } from "@/components/setup/DisplaySelector";
+import { PieceAssignmentPicker } from "@/components/setup/PieceAssignmentPicker";
 
 export { loadAiSetup, hasValidDifficulty };
 
@@ -38,6 +39,7 @@ export function GameSetup({ onStart }: { onStart: OnStartHandler }): JSX.Element
       // Remove after reading (one-shot)
       sessionStorage.removeItem("aiSetup");
       // Apply loaded setup, defaulting display to classic if missing
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot sessionStorage handoff after mount
       setDifficulty(setup.difficulty);
       setDisplay(setup.display || "classic");
       setAssignments(setup.assignments ?? null);
@@ -90,13 +92,13 @@ export function GameSetup({ onStart }: { onStart: OnStartHandler }): JSX.Element
           setDisplay={setDisplay}
           assignments={assignments}
           setAssignments={setAssignments}
-          catalog={undefined}
+          catalog={null}
           setCatalog={() => {}}
         />
 
         {display === "pokemon" && (
           <PieceAssignmentPicker
-            catalog={undefined}
+            catalog={null}
             setCatalog={() => {}}
             assignments={assignments}
             setAssignments={setAssignments}
