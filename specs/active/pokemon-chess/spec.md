@@ -22,8 +22,9 @@ sub-status:
   plan-04/T-02: done
   plan-04/T-03: done
   plan-04/T-04: done
-  plan-04/T-05: pending
-  plan-04/T-06: pending
+  plan-04/T-05: done
+  plan-04/T-06: in-progress
+  plan-04/T-06: in-progress
   plan-04/T-07: pending
   plan-05/T-01: pending
   plan-05/T-02: pending

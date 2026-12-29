@@ -7,6 +7,9 @@ import type { PieceAssignments } from "@/lib/pokemon/types";
 import { loadAiSetup, hasValidDifficulty } from "@/lib/game/ai-setup";
 import { DisplaySelector } from "@/components/setup/DisplaySelector";
 import { PieceAssignmentPicker } from "@/components/setup/PieceAssignmentPicker";
+import { ModeSelector } from "@/components/setup/ModeSelector";
+import { PvpCreateForm } from "@/components/setup/PvpCreateForm";
+import { PvpJoinForm } from "@/components/setup/PvpJoinForm";
 
 export { loadAiSetup, hasValidDifficulty };
 
@@ -16,9 +19,6 @@ export interface AiSetup {
   assignments: PieceAssignments | null;
 }
 
-/**
- * Called when user clicks Start with a difficulty selected.
- */
 export type OnStartHandler = (difficulty: Difficulty, setup: AiSetup) => void;
 
 /**
@@ -28,6 +28,7 @@ export type OnStartHandler = (difficulty: Difficulty, setup: AiSetup) => void;
  */
 export function GameSetup({ onStart }: { onStart: OnStartHandler }): JSX.Element {
   const [difficulty, setDifficulty] = useState<Difficulty | undefined>(undefined);
+  const [mode, setMode] = useState<"vs-ai" | "pvp-online">("vs-ai");
   const [display, setDisplay] = useState<"classic" | "pokemon">("classic");
   const [assignments, setAssignments] = useState<PieceAssignments | null>(null);
 
@@ -57,10 +58,6 @@ export function GameSetup({ onStart }: { onStart: OnStartHandler }): JSX.Element
     }
   };
 
-  if (difficulty) {
-    // When difficulty is selected, onStart will be called
-  }
-
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 py-16 text-center">
       <h1 className="text-3xl font-semibold tracking-tight text-black dark:text-zinc-50">
@@ -70,52 +67,64 @@ export function GameSetup({ onStart }: { onStart: OnStartHandler }): JSX.Element
         Set up a game to start playing.
       </p>
 
+      <ModeSelector mode={mode} setMode={setMode} />
+
       <div className="space-y-4 max-w-md">
-        <label className="flex flex-col space-y-2">
-          <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
-            Difficulty
-          </span>
-          <select
-            className="mt-1 block w-full rounded-md border-zinc-300 shadow-sm dark:bg-zinc-700 dark:text-zinc-100"
-            value={difficulty}
-            onChange={(e) => setDifficulty(e.target.value as Difficulty)}
-          >
-            <option value="">Select difficulty</option>
-            <option value="easy">Easy</option>
-            <option value="medium">Medium</option>
-            <option value="hard">Hard</option>
-          </select>
-        </label>
+        {mode === "vs-ai" ? (
+          <div className="space-y-4">
+            <label className="flex flex-col space-y-2">
+              <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                Difficulty
+              </span>
+              <select
+                className="mt-1 block w-full rounded-md border-zinc-300 shadow-sm dark:bg-zinc-700 dark:text-zinc-100"
+                value={difficulty}
+                onChange={(e) => setDifficulty(e.target.value as Difficulty)}
+              >
+                <option value="">Select difficulty</option>
+                <option value="easy">Easy</option>
+                <option value="medium">Medium</option>
+                <option value="hard">Hard</option>
+              </select>
+            </label>
 
-        <DisplaySelector
-          display={display}
-          setDisplay={setDisplay}
-          assignments={assignments}
-          setAssignments={setAssignments}
-          catalog={null}
-          setCatalog={() => {}}
-        />
+            <DisplaySelector
+              display={display}
+              setDisplay={setDisplay}
+              assignments={assignments}
+              setAssignments={setAssignments}
+              catalog={null}
+              setCatalog={() => {}}
+            />
 
-        {display === "pokemon" && (
-          <PieceAssignmentPicker
-            catalog={null}
-            setCatalog={() => {}}
-            assignments={assignments}
-            setAssignments={setAssignments}
-            onSwitchToClassic={() => setDisplay("classic")}
-          />
+            {display === "pokemon" && (
+              <PieceAssignmentPicker
+                catalog={null}
+                setCatalog={() => {}}
+                assignments={assignments}
+                setAssignments={setAssignments}
+                onSwitchToClassic={() => setDisplay("classic")}
+              />
+            )}
+
+            <div className="space-y-4 max-w-md">
+              <button
+                onClick={handleStart}
+                className="w-full rounded-md border px-4 py-2 text-sm font-medium text-zinc-200 dark:text-zinc-600 bg-zinc-600 dark:bg-zinc-500 hover:bg-zinc-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none"
+                disabled={!difficulty}
+              >
+                {difficulty ? `Start ${difficulty.toUpperCase()}` : "Start"}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <PvpCreateForm mode={mode} setMode={setMode} setOpen={() => {}} />
         )}
-
-        <div className="space-y-4 max-w-md">
-          <button
-            onClick={handleStart}
-            className="w-full rounded-md border px-4 py-2 text-sm font-medium text-zinc-200 dark:text-zinc-600 bg-zinc-600 dark:bg-zinc-500 hover:bg-zinc-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none"
-            disabled={!difficulty}
-          >
-            {difficulty ? `Start ${difficulty.toUpperCase()}` : "Start"}
-          </button>
-        </div>
       </div>
+
+      {mode === "pvp-online" && (
+        <PvpJoinForm mode={mode} setMode={setMode} setOpen={() => {}} />
+      )}
     </div>
   );
 }
