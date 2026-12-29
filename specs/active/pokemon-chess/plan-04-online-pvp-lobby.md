@@ -6,7 +6,7 @@ covers: [AC-1, AC-4, AC-6, AC-7, AC-9, AC-10, AC-11, AC-12, AC-25, AC-26]
 supports: [AC-2, AC-3, AC-5, AC-14, AC-24]
 depends-on: plan-03
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 ---
 
 # Plan 04: Online PvP Rooms, Join Codes, Lobby, and Assignment Validation
@@ -119,7 +119,7 @@ Plan-04 depends on plan-03's catalog, display controls, and Supabase server help
 ## Tasks (Implementation Slices)
 
 ### T-01: PvP rooms migration, RLS, Realtime publication, and atomic RPCs
-- **Status:** pending
+- **Status:** done
 - **Covers:** AC-6, AC-9, AC-10, AC-11, AC-12
 - **Files:** `supabase/migrations/0002_pvp_rooms.sql` (new), `src/server/pvp/__tests__/pvp-migration.integration.test.ts` (new)
 - **Change:** Migration creates `rooms` (id, unique code, display, status, moves JSONB default `[]`, result, `created_at`, `updated_at`, `ended_at`) and `room_players` (room_id, user_id FK auth.users, role host|guest unique per room, piece_assignments JSONB, joined_at, last_seen_at, unique room/user), enables RLS with participant-only SELECT via SECURITY DEFINER `is_room_participant(room_id)` (fixed `search_path`) and no anon/authenticated write policies, grants/creates service-role-only RPCs `create_room`, `join_room` (row-locked, one guest max, waiting→ready), `start_room` (host only, ready→playing), `leave_room` (waiting/ready→closed, playing→abandoned, sets `ended_at`, target validation, scope phase guard so opponent-target leave in the wrong phase is a no-op, idempotent terminal), `heartbeat_room_player`, and `expire_stale_room` (>20s stale: lobby→closed, playing→abandoned, sets `ended_at`), adds tables to `supabase_realtime` publication. Integration test uses real anonymous users via anon key + service role: verifies participant RLS visibility vs outsider, second-guest rejection, start gating, leave transitions, stale lobby opponent-leave during `playing` is a no-op, and expiry; creates/deletes only its own test rooms.
