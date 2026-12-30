@@ -6,7 +6,13 @@
 
 Foundational specs (must be approved before downstream specs):
 
-1. **01-logic-chess-core** (`specs/active/01-logic-chess-core.md`)
+1. **00-bare-scaffold** (`specs/active/00-bare-scaffold.md`)
+   - **Status:** implemented
+   - **Depends On:** none
+   - **Unlocks:** 01-logic-chess-core, 02-logic-clocks-and-outcome, 03-infra-auth-and-schema, 04-infra-move-and-match-bff, 05-infra-realtime-and-sync, 06-ui-board-and-controls, 07-ui-lobby-and-routing, 08-ui-game-hud-and-feedback, 09-logic-piece-skin-config, 10-infra-piece-skin-storage, 11-ui-piece-customization-page
+   - **Delivers:** Minimal Next.js project scaffold via `npx create-next-app@latest` with TypeScript and App Router; provides foundation for all 11 chess feature specifications
+
+2. **01-logic-chess-core** (`specs/active/01-logic-chess-core.md`)
    - **Status:** planned
    - **Depends On:** none
    - **Unlocks:** 06-ui-board-and-controls, 08-ui-game-hud-and-feedback, 11-ui-piece-customization-page

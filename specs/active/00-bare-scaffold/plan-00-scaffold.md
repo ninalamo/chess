@@ -95,7 +95,7 @@ flowchart TD
 - **Verify:** `npx eslint --version` runs; inspect `app/` folder for ESLint configuration consistent with Next.js defaults and scoped boundaries.
 
 ### T-02: Document scaffold guidelines for chess features
-- **Status:** pending
+- **Status:** done
 - **Covers:** Knowledge transfer for future developers building on this scaffold
 - **Files:** `PLAN-00-BASELINE.md` (documentation file)
 - **Change:** Create a brief markdown file summarizing the scaffold purpose, how to customize for chess feature development, and next steps for feature development (referencing downstream specs 01–11 roadmap).

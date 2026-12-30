@@ -1,10 +1,10 @@
 ---
 slug: 00-bare-scaffold
-status: in-progress
+status: implemented
 sub-status:
   plan-00/T-00: done
   plan-00/T-01: done
-  plan-00/T-02: pending
+  plan-00/T-02: done
 updated: 2026-12-30
 ---
 
