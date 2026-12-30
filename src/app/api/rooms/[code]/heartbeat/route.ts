@@ -19,6 +19,7 @@ export async function POST(
     return auth.response;
   }
 
+  const { code } = await context.params;
   try {
     const state = await heartbeat(auth.user.id, code);
     return NextResponse.json(state, {

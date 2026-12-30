@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 
 export type Difficulty = "easy" | "medium" | "hard";
 
@@ -7,6 +7,7 @@ import type { PieceAssignments } from "@/lib/pokemon/types";
 import { loadAiSetup, hasValidDifficulty } from "@/lib/game/ai-setup";
 import { DisplaySelector } from "@/components/setup/DisplaySelector";
 import { PieceAssignmentPicker } from "@/components/setup/PieceAssignmentPicker";
+import { usePokemonCatalog } from "@/components/providers/PokemonCatalogProvider";
 import { ModeSelector } from "@/components/setup/ModeSelector";
 import { PvpCreateForm } from "@/components/setup/PvpCreateForm";
 import { PvpJoinForm } from "@/components/setup/PvpJoinForm";
@@ -31,6 +32,16 @@ export function GameSetup({ onStart }: { onStart: OnStartHandler }): JSX.Element
   const [mode, setMode] = useState<"vs-ai" | "pvp-online">("vs-ai");
   const [display, setDisplay] = useState<"classic" | "pokemon">("classic");
   const [assignments, setAssignments] = useState<PieceAssignments | null>(null);
+  const {
+    status: catalogStatus,
+    catalog,
+    error: catalogError,
+    retry: retryCatalog,
+  } = usePokemonCatalog();
+  const catalogEntries = useMemo(
+    () => catalog?.pokemon.map((entry) => ({ id: entry.id, name: entry.name })) ?? null,
+    [catalog],
+  );
 
   // Load saved setup from sessionStorage on mount (one-shot)
   useEffect(() => {
@@ -93,19 +104,37 @@ export function GameSetup({ onStart }: { onStart: OnStartHandler }): JSX.Element
               setDisplay={setDisplay}
               assignments={assignments}
               setAssignments={setAssignments}
-              catalog={null}
+              catalog={catalogEntries}
               setCatalog={() => {}}
             />
 
-            {display === "pokemon" && (
-              <PieceAssignmentPicker
-                catalog={null}
-                setCatalog={() => {}}
-                assignments={assignments}
-                setAssignments={setAssignments}
-                onSwitchToClassic={() => setDisplay("classic")}
-              />
-            )}
+            {display === "pokemon" &&
+              (catalogStatus === "ready" && catalogEntries ? (
+                <PieceAssignmentPicker
+                  catalog={catalogEntries}
+                  setCatalog={() => {}}
+                  assignments={assignments}
+                  setAssignments={setAssignments}
+                  onSwitchToClassic={() => setDisplay("classic")}
+                />
+              ) : catalogStatus === "error" ? (
+                <div className="space-y-2">
+                  <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+                    {catalogError ?? "Pokémon catalog unavailable."}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={retryCatalog}
+                    className="rounded-md border px-3 py-1.5 text-sm font-medium text-zinc-600 hover:bg-zinc-100 dark:border-zinc-600 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                  >
+                    Retry
+                  </button>
+                </div>
+              ) : (
+                <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                  Loading Pokémon catalog...
+                </p>
+              ))}
 
             <div className="space-y-4 max-w-md">
               <button
@@ -118,13 +147,12 @@ export function GameSetup({ onStart }: { onStart: OnStartHandler }): JSX.Element
             </div>
           </div>
         ) : (
-          <PvpCreateForm mode={mode} setMode={setMode} setOpen={() => {}} />
+          <div className="space-y-8">
+            <PvpCreateForm />
+            <PvpJoinForm />
+          </div>
         )}
       </div>
-
-      {mode === "pvp-online" && (
-        <PvpJoinForm mode={mode} setMode={setMode} setOpen={() => {}} />
-      )}
     </div>
   );
 }

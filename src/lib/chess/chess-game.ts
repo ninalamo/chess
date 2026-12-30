@@ -15,7 +15,7 @@ export class ChessGame {
 
   // Track castling rights: kingside and queenside for each color
   // Bitmask: 1=queenside castling available, 2=kingside castling available
-  private castlingRights: { w: number; b: number } = { w: 0x3; b: 0x3 };
+  private castlingRights: { w: number; b: number } = { w: 0x3, b: 0x3 };
 
   constructor(options: { activeColor?: Color } = {}) {
     this.color = options.activeColor === 'b' ? 'b' : 'w';
@@ -29,7 +29,7 @@ export class ChessGame {
       // Algebraic: file 0-7 → a-h, rank 0-7 → 1-8 (rank 0 = rank 1 for white)
       const from = game.idxToAlgebraic(move.from[0], move.from[1]);
       const to = game.idxToAlgebraic(move.to[0], move.to[1]);
-      const result = game.game.move(from + to);
+      const result = game.game.move(from + to + (move.promotion ?? ''));
       if (!result) break;
     }
     return game;
@@ -105,24 +105,78 @@ export class ChessGame {
       return { gameOver: false, winner: undefined, drawReason: undefined, error: 'opponent-piece' };
     }
 
-    // ... rest of the move logic
-    // (truncated for brevity - would need to complete the implementation)
-    
-    // For now, just return a basic outcome
-    const outcome: MoveOutcome = { gameOver: false, winner: undefined, drawReason: undefined };
-    return outcome;
+    // 4. Match against chess.js legal moves for this piece. This covers
+    // movement rules, captures, castling, en passant, promotion, and
+    // leaving the own king in check (none are in the legal list).
+    const legalMoves = this.game.moves({ square: fromAlgebraic as never, verbose: true }) as unknown as Array<{
+      to: string;
+      promotion?: string;
+    }>;
+    const promoInput = promo ? promo.toLowerCase() : undefined;
+    const match = legalMoves.find(
+      (candidate) =>
+        candidate.to === toAlgebraic &&
+        (promoInput ? candidate.promotion === promoInput : !candidate.promotion),
+    );
+    if (!match) {
+      const promotionMove = legalMoves.find(
+        (candidate) => candidate.to === toAlgebraic && candidate.promotion,
+      );
+      if (promotionMove && !promoInput) {
+        return { gameOver: false, winner: undefined, drawReason: undefined, error: 'promotion-required' };
+      }
+      return { gameOver: false, winner: undefined, drawReason: undefined, error: 'illegal-move' };
+    }
+
+    // 5. Apply the matched legal move and report the resulting outcome.
+    try {
+      this.game.move({
+        from: fromAlgebraic,
+        to: toAlgebraic,
+        promotion: match.promotion as never,
+      });
+    } catch {
+      return { gameOver: false, winner: undefined, drawReason: undefined, error: 'illegal-move' };
+    }
+
+    if (this.game.isCheckmate()) {
+      return { gameOver: true, winner: player, drawReason: undefined };
+    }
+    if (this.game.isStalemate()) {
+      return { gameOver: true, winner: undefined, drawReason: 'stalemate' };
+    }
+    if (this.game.isThreefoldRepetition()) {
+      return { gameOver: true, winner: undefined, drawReason: 'threefold' };
+    }
+    if (this.game.isDrawByFiftyMoves()) {
+      return { gameOver: true, winner: undefined, drawReason: 'fifty-move' };
+    }
+    if (this.game.isInsufficientMaterial()) {
+      return { gameOver: true, winner: undefined, drawReason: 'insufficient-material' };
+    }
+    return { gameOver: false, winner: undefined, drawReason: undefined };
+  }
+
+  private computeStatus(): GameStatus {
+    if (this.game.isCheckmate()) return 'checkmate';
+    if (this.game.isStalemate()) return 'stalemate';
+    if (this.game.isThreefoldRepetition()) return 'draw-by-fifty-moves';
+    if (this.game.isDrawByFiftyMoves()) return 'draw-by-fifty-moves';
+    if (this.game.isInsufficientMaterial()) return 'draw-by-insufficient-material';
+    if (this.game.isCheck()) return 'check';
+    return 'ongoing';
   }
 
   getSnapshot(): GameSnapshot {
-    // Convert chess.js board to our Piece[][]
+    // Convert chess.js board to our Piece[][] (row 0 = rank 8, col 0 = file a)
     const board: Piece[][] = [];
     for (let i = 0; i < 8; i++) {
-      const cRow = 7 - i;
+      const rank = 8 - i;
       board[i] = [];
       for (let j = 0; j < 8; j++) {
-        const cCol = String.fromCharCode(97 + j);
-        const square = cRow.toString() + cCol;
-        const piece = this.game.get(square as any);
+        const file = String.fromCharCode(97 + j);
+        const square = `${file}${rank}`;
+        const piece = this.game.get(square as never);
         if (!piece) {
           board[i][j] = ' ' as unknown as Piece;
         } else {
@@ -133,21 +187,40 @@ export class ChessGame {
     }
 
     const turn: Color = this.game.turn() === 'w' ? 'w' : 'b';
+    const status = this.computeStatus();
 
-    let status: GameStatus = 'ongoing';
-    if (this.game.isCheckmate()) status = 'checkmate';
-    else if (this.game.isStalemate()) status = 'stalemate';
-    else status = 'ongoing';
+    const history = this.game.history({ verbose: true }) as unknown as Array<{
+      from: string;
+      to: string;
+      promotion?: string;
+    }>;
+    const lastVerbose = history.length > 0 ? history[history.length - 1] : undefined;
+    const lastMove: MoveInput | undefined = lastVerbose
+      ? {
+          from: [lastVerbose.from.charCodeAt(0) - 97, Number(lastVerbose.from[1]) - 1],
+          to: [lastVerbose.to.charCodeAt(0) - 97, Number(lastVerbose.to[1]) - 1],
+          ...(lastVerbose.promotion
+            ? { promotion: lastVerbose.promotion.toLowerCase() as Piece }
+            : {}),
+        }
+      : undefined;
 
-    const lastMove = this.game.history().length > 0 ? this.game.history()[this.game.history().length - 1] : undefined;
+    const result: Color | 'draw' | undefined =
+      status === 'checkmate'
+        ? turn === 'w'
+          ? 'b'
+          : 'w'
+        : status === 'stalemate' ||
+            status === 'draw-by-fifty-moves' ||
+            status === 'draw-by-insufficient-material'
+          ? 'draw'
+          : undefined;
 
-    return { board, turn, status, lastMove };
+    return { board, turn, status, lastMove, result };
   }
 
   get gameStatus(): GameStatus {
-    if (this.game.isCheckmate()) return 'checkmate';
-    if (this.game.isStalemate()) return 'stalemate';
-    return 'ongoing';
+    return this.computeStatus();
   }
 
   get currentTurn(): Color {

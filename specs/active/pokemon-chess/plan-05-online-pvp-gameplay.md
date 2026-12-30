@@ -117,14 +117,14 @@ Plan-05 depends on plan-04 and reuses the rules adapter from plan-01 and display
 ## Tasks (Implementation Slices)
 
 ### T-01: Gameplay migration - atomic append_room_move RPC and result constraint
-- **Status:** pending
+- **Status:** done
 - **Covers:** AC-8, AC-24
 - **Files:** `supabase/migrations/0003_pvp_gameplay.sql` (new), `src/server/pvp/__tests__/gameplay-migration.integration.test.ts` (new)
 - **Change:** Migration adds/validates the `rooms.result` constraint (`w|b|draw|null`) and service-role-only JSONB-returning function `append_room_move(p_room_id uuid, p_user_id uuid, p_move jsonb, p_expected_count int, p_next_status text, p_result text default null)`. Under `SELECT ... FOR UPDATE` it verifies room `playing`, caller is a participant, seat matches turn parity (`jsonb_array_length(moves) % 2 = 0` host/White, else guest/Black), expected count matches current length, and `p_next_status` is `playing` or `finished` (with result required for `finished`); it appends the move and updates status/result/ended_at atomically, returning the room state or typed error (`stale_state`, `not_your_turn`, `game_over`, `not_participant`). Failures leave the room untouched. Integration test creates/joins/starts rooms via plan-04 RPCs, verifies host-first/guest-second appends, stale-count and wrong-seat and nonparticipant and finished rejections, and result/status mapping; deletes only its own test rooms.
 - **Verify:** `npm run test:integration -- src/server/pvp/__tests__/gameplay-migration.integration.test.ts` -> passes against the cloud project after migration `0003` is applied.
 
 ### T-02: Server move service and move API route
-- **Status:** pending
+- **Status:** in-progress
 - **Covers:** AC-8, AC-24
 - **Files:** `src/server/pvp/rooms.ts` (modify: export room-load/state helpers needed by moves), `src/server/pvp/moves.ts` (new), `src/app/api/rooms/[code]/move/route.ts` (new), `src/server/pvp/__tests__/moves.test.ts` (new)
 - **Change:** Failing tests first with fake DB/RPC and the real plan-01 rules adapter. `submitRoomMove(userId, code, rawMove)` validates the payload shape, loads the room/players (applying lazy expiry), checks participant, `playing` status, caller seat vs move-count parity, then builds `ChessGame.fromMoves(room.moves)` and applies `game.move(seatColor, move)` so all legality/self-check/turn/promotion/game-over rules come from plan-01. Rules errors map to typed 409/422 responses without mutation. From the resulting snapshot it computes `nextStatus` (`finished` on checkmate/draw, else `playing`) and `result` (`w`/`b`/`draw`), then calls `append_room_move` with the expected move count; RPC conflicts map to `stale_state`/`not_your_turn`/`game_over` 409 and the route returns `{error: code}`. The Next 16 route awaits `params: Promise<{code}>`, authenticates via plan-04 `requireUser`, and returns the updated state (or error). Tests cover host White first / guest Black, promotion moves, illegal/self-check/out-of-turn rejection (AC-17, AC-18), checkmate/draw result mapping (AC-19, AC-20), stale double-submit, nonparticipant, waiting/abandoned/finished rejection (AC-24).

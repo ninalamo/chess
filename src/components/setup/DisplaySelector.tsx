@@ -1,9 +1,11 @@
-import { useState, useCallback } from "react";
+import { useCallback } from "react";
+import type { PieceAssignments } from "@/lib/pokemon/types";
 
 /**
- * Display selector for versus-AI setup.
- * Defaults to "classic"; switching to "pokemon" enables catalog-based Pokemon selection.
- * Switching back to "classic" clears assignments.
+ * Display selector: accessible Classic/Pokemon toggle.
+ * Defaults to "classic"; switching to "pokemon" enables catalog-based
+ * Pokemon selection. Switching back to "classic" clears assignments.
+ * Catalog loading never blocks the Classic choice.
  */
 export function DisplaySelector({
   display,
@@ -11,7 +13,6 @@ export function DisplaySelector({
   assignments,
   setAssignments,
   catalog,
-  setCatalog,
 }: {
   display: "classic" | "pokemon";
   setDisplay: React.Dispatch<React.SetStateAction<"classic" | "pokemon">>;
@@ -20,6 +21,8 @@ export function DisplaySelector({
   catalog: readonly { id: number; name: string }[] | null;
   setCatalog: React.Dispatch<React.SetStateAction<readonly { id: number; name: string }[] | null>>;
 }): JSX.Element {
+  void assignments;
+
   const handleSwitchToClassic = useCallback(() => {
     setAssignments(null);
     setDisplay("classic");
@@ -27,36 +30,35 @@ export function DisplaySelector({
 
   const handleSwitchToPokemon = useCallback(() => {
     setDisplay("pokemon");
-    // Ensure catalog is loaded; if not, it will show loading/error states
   }, [setDisplay]);
 
-  if (display === "classic") {
-    return (
-      <div className="flex items-center gap-2">
-        <span className="text-sm text-zinc-600 dark:text-zinc-400">
-          Classic Chess
-        </span>
-      </div>
-    );
-  }
-
-  // Pokemon display mode
-  if (!catalog) {
-    return (
-      <div className="flex items-center gap-2">
-        <span className="text-sm text-zinc-600 dark:text-zinc-400">
-          Pokemon
-          <span className="text-zinc-400 text-xs">• Loading...</span>
-        </span>
-      </div>
-    );
-  }
+  const buttonClassName = (active: boolean) =>
+    "rounded-md border px-3 py-1.5 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 " +
+    (active
+      ? "border-zinc-600 bg-zinc-600 text-white dark:border-zinc-300 dark:bg-zinc-300 dark:text-zinc-900"
+      : "border-zinc-300 text-zinc-600 hover:bg-zinc-100 dark:border-zinc-600 dark:text-zinc-300 dark:hover:bg-zinc-800");
 
   return (
-    <div className="flex items-center gap-2">
-      <span className="text-sm text-zinc-600 dark:text-zinc-400">
+    <div role="group" aria-label="Display" className="flex items-center gap-2">
+      <button
+        type="button"
+        aria-pressed={display === "classic"}
+        onClick={handleSwitchToClassic}
+        className={buttonClassName(display === "classic")}
+      >
+        Classic Chess
+      </button>
+      <button
+        type="button"
+        aria-pressed={display === "pokemon"}
+        onClick={handleSwitchToPokemon}
+        className={buttonClassName(display === "pokemon")}
+      >
         Pokemon
-      </span>
+      </button>
+      {display === "pokemon" && !catalog && (
+        <span className="text-xs text-zinc-400">Loading...</span>
+      )}
     </div>
   );
 }

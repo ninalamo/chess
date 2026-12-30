@@ -19,23 +19,7 @@ export async function POST(
     return auth.response;
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json(
-      { error: "invalid_body" },
-      { status: 400, headers: NO_STORE_HEADERS }
-    );
-  }
-
-  if (typeof body !== "object" || body === null || Array.isArray(body)) {
-    return NextResponse.json(
-      { error: "invalid_body" },
-      { status: 400, headers: NO_STORE_HEADERS }
-    );
-  }
-
+  const { code } = await context.params;
   try {
     const result = await startRoom(auth.user.id, code);
     return NextResponse.json(result, {

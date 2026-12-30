@@ -23,16 +23,15 @@ sub-status:
   plan-04/T-03: done
   plan-04/T-04: done
   plan-04/T-05: done
-  plan-04/T-06: in-progress
-  plan-04/T-06: in-progress
-  plan-04/T-07: pending
-  plan-05/T-01: pending
-  plan-05/T-02: pending
+  plan-04/T-06: done
+  plan-04/T-07: done
+  plan-05/T-01: done
+  plan-05/T-02: in-progress
   plan-05/T-03: pending
   plan-05/T-04: pending
   plan-05/T-05: pending
 created: 2026-12-28
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 
 # Pokemon-Themed Chess with Online PvP and AI Modes

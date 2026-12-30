@@ -3,22 +3,23 @@
  * 
  * Returns the Pokemon catalog, triggering seed if not yet completed.
  * 
- * - Node runtime, force-dynamic, maxDuration = 300
+ * - Node runtime, dynamic via connection(), maxDuration = 300
+ *   (no `dynamic`/`revalidate` segment config: incompatible with
+ *   `cacheComponents: true` in next.config.ts)
  * - Runs ensurePokemonSeeded() to trigger initial seed if needed
  * - Returns { pokemon: PokemonEntry[] } on success
  * - SeedInProgressError maps to 503 + Retry-After: 2
  * - Failures map to 502 generic non-secret message
  * - Never exposes Supabase keys or PokeAPI data directly
  */
-import { NextResponse } from "next/server";
+import { connection, NextResponse } from "next/server";
 import { ensurePokemonSeeded, isSeedCompleted, SeedInProgressError } from "@/server/pokemon/seed";
 import type { PokemonCatalog } from "@/server/pokemon/types";
 
-export const revalidate = 0;
-export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 export async function GET() {
+  await connection();
   try {
     // Check if already seeded - if so, just fetch from DB
     if (isSeedCompleted()) {

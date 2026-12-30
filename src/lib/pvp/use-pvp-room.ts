@@ -1,16 +1,35 @@
-/** Realtime PvP room hook.
- * Provides authoritative room state via Supabase REST,
- * presence fallback logic, and 5s heartbeat.
- * Navigation is handled by the calling page component
- * (Next.js App Router: /pvp/[code]/page.tsx).
+"use client";
+
+/**
+ * Realtime PvP room hook.
  *
- * 5s heartbeat (also triggers lazy expiry on server) and a pagehide
- * keepalive fetch POST leave for self with the current Bearer token;
- * never send leave on React unmount so client-side navigation does
- * not close/abandon the game.
- * Clean up channels/timers on unmount.
+ * Ensures the anonymous session, loads the authoritative room snapshot
+ * via the room API, then keeps it fresh through Supabase Postgres
+ * Changes (rooms + room_players) with refetch-on-change, a 5s heartbeat
+ * (which also triggers lazy expiry server-side), and Presence on
+ * channel `${scope}:${roomId}` keyed by user id as the leave fallback.
+ *
+ * Leave semantics: a `pagehide` keepalive POSTs self-leave with the
+ * Bearer token from the room API client. Presence dropping a previously
+ * observed opponent triggers opponent-target leave only when the phase
+ * matches the scope (lobby: waiting/ready; game: playing); the server
+ * RPC re-checks the same guard. Unmount never sends leave, so
+ * client-side navigation from lobby to game cannot abandon the room.
  */
-import { useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { RealtimeChannel, SupabaseClient } from "@supabase/supabase-js";
+
+import {
+  getBrowserSupabaseClient,
+  ensureAnonymousSession,
+} from "@/lib/supabase/browser";
+import {
+  getRoomState,
+  heartbeat,
+  leaveRoom as leaveRoomRequest,
+  startRoom as startRoomRequest,
+  type RoomState,
+} from "@/lib/pvp/room-api-client";
 
 export type UsePvpRoomOptions = {
   code: string;
@@ -18,216 +37,295 @@ export type UsePvpRoomOptions = {
 };
 
 export type UsePvpRoomReturn = {
-  room: import("@/server/pvp/rooms").RoomState | null;
+  state: RoomState | null;
   loading: boolean;
   error: string | null;
-  joinCode: string;
   isHost: boolean;
   canStart: boolean;
   canLeave: boolean;
-  startRoom: () => void;
-  leaveRoom: () => void;
-  refresh: () => void;
+  start: () => Promise<void>;
+  leave: () => Promise<void>;
+  refresh: () => Promise<void>;
 };
 
-/** Fetches authoritative room state from the Supabase REST API. */
-const loadRoomState = async (
-  code: string,
-  setRoom: React.Dispatch<React.SetStateAction<import("@/server/pvp/rooms").RoomState | null>>,
-  setLoading: React.Dispatch<React.SetStateAction<boolean>>,
-  setError: React.Dispatch<React.SetStateAction<string | null>>,
-  supabase: any,
-  userId: string | undefined
-) => {
-  setLoading(true);
-  setError(null);
-  try {
-    const { data, error: apiError } = await supabase
-      .from("rooms")
-      .select("*")
-      .eq("code", code.toUpperCase())
-      .maybeSingle();
+const HEARTBEAT_MS = 5_000;
 
-    if (apiError) throw apiError;
-    if (!data) {
-      setRoom(null);
-      setLoading(false);
-      return;
-    }
-
-    // Load players
-    const { data: players, error: playersError } = await supabase
-      .from("room_players")
-      .select("*")
-      .eq("room_id", data.id)
-      .order("joined_at", { ascending: true });
-
-    if (playersError) throw playersError;
-
-    const playerRows = players || [];
-    const playerUserIds = playerRows.map((r: any) => r.user_id);
-
-    // Build player objects
-    const players = playerRows.map(
-      (r: any) => ({
-        userId: r.user_id,
-        role: r.role === "host" ? "host" : "guest",
-        pieceAssignments:
-          r.piece_assignments && typeof r.piece_assignments === "object" && "p" in r.piece_assignments
-            ? { p: r.piece_assignments.p, n: r.piece_assignments.n, b: r.piece_assignments.b, r: r.piece_assignments.r, q: r.piece_assignments.q, k: r.piece_assignments.k }
-            : null,
-        joinedAt: r.joined_at,
-        lastSeenAt: r.last_seen_at,
-      })
-    );
-
-    const isHostLocal = playerUserIds.includes(userId || "");
-
-    // Find the other participant
-    const otherUserId = playerUserIds.find((id: string) => id !== (userId || ""));
-    const otherParticipant = otherUserId ? players.find((p) => p.userId === otherUserId) : null;
-
-    const roomState = {
-      room: {
-        id: data.id,
-        code: data.code,
-        display: data.display === "pokemon" ? "pokemon" : "classic",
-        status: data.status,
-        moves: data.moves || [],
-        result:
-          data.result && data.result !== null
-            ? data.result === "w"
-              ? "w"
-              : data.result === "b"
-              ? "b"
-              : data.result === "draw"
-              ? "draw"
-              : null
-            : null,
-        createdAt: data.created_at,
-        updatedAt: data.updated_at,
-        endedAt: data.ended_at,
-      } as import("@/server/pvp/rooms").RoomState,
-      players,
-      you: {
-        userId: userId || "",
-        role: isHostLocal ? "host" : "guest",
-        pieceAssignments:
-          isHostLocal && players.some((p) => p.pieceAssignments))
-            ? players.find((p) => p.userId === userId)?.pieceAssignments
-            : null,
-        joinedAt: new Date().toISOString(),
-        lastSeenAt: new Date().toISOString(),
-      } as import("@/server/pvp/rooms").RoomPlayer,
-      isHost: isHostLocal,
-      canStart: isHostLocal && data.status === "ready",
-      canLeave: true,
-    } as import("@/server/pvp/rooms").RoomState;
-
-    setRoom(roomState);
-  } catch (err: any) {
-    console.error(`usePvpRoom load error for code ${code}:`, err);
-    setError(err.message || "Failed to load room");
-    setRoom(null);
-  } finally {
-    setLoading(false);
+function toErrorMessage(error: unknown): string {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    typeof (error as { code: unknown }).code === "string"
+  ) {
+    return (error as { code: string }).code;
   }
-};
+  if (error instanceof Error) return error.message;
+  return "request_failed";
+}
 
-/** Realtime PvP room hook.
- * Ensures authoritative state, provides presence fallback logic,
- * and 5s heartbeat. Navigation handled by the page component.
- */
+function computeCanStart(state: RoomState): boolean {
+  return state.you.role === "host" && state.room.status === "ready";
+}
+
+/** Realtime room hook; see module doc for leave/presence semantics. */
 export function usePvpRoom(options: UsePvpRoomOptions): UsePvpRoomReturn {
   const { code, scope = "lobby" } = options;
-  const [room, setRoom] = useState<import("@/server/pvp/rooms").RoomState | null>(null);
+  const [state, setState] = useState<RoomState | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [isHost, setIsHost] = useState(false);
-  const [canStart, setCanStart] = useState(false);
-  const [canLeave, setCanLeave] = useState(false);
 
-  const codeRef = useRef<string>(code);
-  codeRef.current = code;
+  const codeRef = useRef(code);
+  const scopeRef = useRef(scope);
 
-  const presenceRef = useRef<any>(null);
-  const heartbeatRef = useRef<number | null>(null);
-
+  // Keep refs in sync with props in an effect (never during render);
+  // declared first so it runs before the subscription effect below.
   useEffect(() => {
-    // Initial state load
-    // In a full implementation, supabase and userId would come from
-    // a Supabase context or be passed as additional options.
-    // For now, perform a lightweight load with placeholder values.
-    loadRoomState(
-      code,
-      setRoom,
-      setLoading,
-      setError,
-      null, // supabase - injected by page/context
-      undefined // userId
-    );
-
-    // Set up 5s heartbeat interval
-    heartbeatRef.current = window.setInterval(() => {
-      // Heartbeat: call server API to refresh last_seen_at
-      // and lazily expire stale participants.
-      // Implementation-specific: the page component or a supabase
-      // realtime channel would handle the actual RPC call.
-    }, 5_000);
-
-    // Cleanup on unmount: clear heartbeat and remove presence channel
-    return () => {
-      if (heartbeatRef.current) {
-        clearInterval(heartbeatRef.current);
-        heartbeatRef.current = null;
-      }
-      // Presence channel cleanup would happen here if a channel was opened
-    };
+    codeRef.current = code;
+    scopeRef.current = scope;
   }, [code, scope]);
 
-  // Effect: observe opponent presence and handle leave fallback
-  useEffect(() => {
-    if (!room || !room.room) return;
+  // Reset visible state when the room/scope identity changes via
+  // render-phase adjustment; the subscription effect below clears
+  // refs and increments the request sequence.
+  const currentKey = `${scope}:${code}`;
+  const [prevKey, setPrevKey] = useState(currentKey);
+  if (currentKey !== prevKey) {
+    setPrevKey(currentKey);
+    setState(null);
+    setLoading(true);
+    setError(null);
+  }
+  const stateRef = useRef<RoomState | null>(null);
+  const userIdRef = useRef("");
+  const mountedRef = useRef(false);
+  const requestSeqRef = useRef(0);
+  const observedOpponentsRef = useRef<Set<string>>(new Set());
+  const activeChannelRef = useRef<RealtimeChannel | null>(null);
+  const activeClientRef = useRef<SupabaseClient | null>(null);
 
-    const status = room.room.status;
+  const applyState = useCallback((next: RoomState | null) => {
+    stateRef.current = next;
+    setState(next);
+  }, []);
 
-    // If status is playing or terminal, ignore presence leaves
-    // (they would abandon the game during start navigation)
-    if (status === "playing" || status === "closed" || status === "abandoned" || status === "finished") {
-      return;
+  const loadState = useCallback(async (): Promise<RoomState | null> => {
+    const seq = (requestSeqRef.current += 1);
+    try {
+      const next = await getRoomState(codeRef.current);
+      if (mountedRef.current && requestSeqRef.current === seq) {
+        applyState(next);
+        setError(null);
+        setLoading(false);
+      }
+      return next;
+    } catch (cause) {
+      if (mountedRef.current && requestSeqRef.current === seq) {
+        setError(toErrorMessage(cause));
+        setLoading(false);
+      }
+      return null;
     }
+  }, [applyState]);
 
-    // If status is waiting/ready, a lobby leave that observes the opponent
-    // should be governed by the server's scope phase guard:
-    //   - lobby scope: only leave if status is waiting/ready
-    //   - game scope: only leave if status is playing
-    // The server's RPC `leave_room` implements this guard.
-    return;
-  }, [room, scope]);
+  const refresh = useCallback(async () => {
+    await loadState();
+  }, [loadState]);
 
-  // Start room - host clicks Start, transitions room from `ready` to `playing`
-  const handleStartRoom = () => {
-    if (!canStart) return;
-    // Navigation to game page handled by the parent page component
-    // using Next.js: window.location.href = `/pvp/${codeRef.current}/game`;
-  };
+  useEffect(() => {
+    mountedRef.current = true;
+    const currentCode = code;
+    const normalizedCode = currentCode.trim().toUpperCase();
+    observedOpponentsRef.current = new Set();
+    requestSeqRef.current += 1;
 
-  // Leave room - participant leaves the room
-  const handleLeaveRoom = () => {
-    // Navigation back home handled by the parent page component
-    // using Next.js: window.location.href = `/`;
-  };
+    let cancelled = false;
+
+    const onPageHide = () => {
+      void leaveRoomRequest(currentCode, { target: "self", keepalive: true }).catch(
+        () => undefined,
+      );
+    };
+    window.addEventListener("pagehide", onPageHide);
+
+    const heartbeatTimer = window.setInterval(() => {
+      void heartbeat(currentCode)
+        .then((next) => {
+          if (cancelled || !mountedRef.current) return;
+          applyState(next);
+          setError(null);
+          setLoading(false);
+        })
+        .catch((cause: unknown) => {
+          if (cancelled || !mountedRef.current) return;
+          setError(toErrorMessage(cause));
+        });
+    }, HEARTBEAT_MS);
+
+    void (async () => {
+      try {
+        const session = await ensureAnonymousSession();
+        if (cancelled || !mountedRef.current) return;
+        userIdRef.current = session.user?.id ?? "";
+
+        const loadedSeq = (requestSeqRef.current += 1);
+        let initial: RoomState | null = null;
+        try {
+          initial = await getRoomState(currentCode);
+          if (mountedRef.current && requestSeqRef.current === loadedSeq) {
+            applyState(initial);
+            setError(null);
+            setLoading(false);
+          }
+        } catch (cause) {
+          if (mountedRef.current && requestSeqRef.current === loadedSeq) {
+            setError(toErrorMessage(cause));
+            setLoading(false);
+          }
+          return;
+        }
+        if (cancelled || !mountedRef.current || !initial) return;
+
+        const client = getBrowserSupabaseClient();
+        const roomId = initial.room.id;
+        const channel = client.channel(`${scope}:${roomId}`, {
+          config: { presence: { key: userIdRef.current } },
+        });
+
+        const handlePresenceSync = () => {
+          const presence = channel.presenceState() as Record<
+            string,
+            Array<{ user_id?: unknown }>
+          >;
+          const presentIds = new Set<string>();
+          for (const [key, metas] of Object.entries(presence)) {
+            presentIds.add(key);
+            for (const meta of metas ?? []) {
+              if (typeof meta?.user_id === "string") presentIds.add(meta.user_id);
+            }
+          }
+          const others = [...presentIds].filter((id) => id !== userIdRef.current);
+          if (others.length > 0) {
+            for (const id of others) observedOpponentsRef.current.add(id);
+            return;
+          }
+          if (observedOpponentsRef.current.size === 0) return;
+          const current = stateRef.current;
+          if (!current) return;
+          const status = current.room.status;
+          const phaseMatches =
+            scopeRef.current === "lobby"
+              ? status === "waiting" || status === "ready"
+              : status === "playing";
+          observedOpponentsRef.current.clear();
+          if (!phaseMatches) return;
+          void leaveRoomRequest(currentCode, {
+            target: "opponent",
+            scope: scopeRef.current,
+          })
+            .then((next) => {
+              if (!mountedRef.current) return;
+              applyState(next);
+              setError(null);
+            })
+            .catch((cause: unknown) => {
+              if (mountedRef.current) setError(toErrorMessage(cause));
+            });
+        };
+
+        channel
+          .on(
+            "postgres_changes",
+            {
+              event: "*",
+              schema: "public",
+              table: "rooms",
+              filter: `code=eq.${normalizedCode}`,
+            },
+            () => {
+              void loadState();
+            },
+          )
+          .on(
+            "postgres_changes",
+            {
+              event: "*",
+              schema: "public",
+              table: "room_players",
+              filter: `room_id=eq.${roomId}`,
+            },
+            () => {
+              void loadState();
+            },
+          )
+          .on("presence", { event: "sync" }, handlePresenceSync)
+          .subscribe(async (status) => {
+            if (status === "SUBSCRIBED") {
+              await channel.track({ user_id: userIdRef.current });
+            }
+          });
+
+        activeChannelRef.current = channel;
+        activeClientRef.current = client;
+      } catch (cause) {
+        if (!cancelled && mountedRef.current) {
+          setError(toErrorMessage(cause));
+          setLoading(false);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      mountedRef.current = false;
+      window.clearInterval(heartbeatTimer);
+      window.removeEventListener("pagehide", onPageHide);
+      const channel = activeChannelRef.current;
+      const client = activeClientRef.current;
+      activeChannelRef.current = null;
+      activeClientRef.current = null;
+      if (channel && client) void client.removeChannel(channel);
+    };
+  }, [applyState, code, loadState, scope]);
+
+  const start = useCallback(async () => {
+    const current = stateRef.current;
+    if (!current || !computeCanStart(current)) return;
+    try {
+      const next = await startRoomRequest(codeRef.current);
+      if (mountedRef.current) {
+        applyState(next);
+        setError(null);
+      }
+    } catch (cause) {
+      if (mountedRef.current) setError(toErrorMessage(cause));
+    }
+  }, [applyState]);
+
+  const leave = useCallback(async () => {
+    try {
+      const next = await leaveRoomRequest(codeRef.current, { target: "self" });
+      if (mountedRef.current) {
+        applyState(next);
+        setError(null);
+      }
+    } catch (cause) {
+      if (mountedRef.current) setError(toErrorMessage(cause));
+    }
+  }, [applyState]);
 
   return {
-    room,
+    state,
     loading,
     error,
-    joinCode: codeRef.current,
-    isHost,
-    canStart,
-    canLeave,
-    startRoom: handleStartRoom,
-    leaveRoom: handleLeaveRoom,
-    refresh: () => loadRoomState(codeRef.current, setRoom, setLoading, setError, null, undefined),
+    isHost: state?.you.role === "host",
+    canStart: state !== null && computeCanStart(state),
+    canLeave:
+      state !== null &&
+      (state.room.status === "waiting" ||
+        state.room.status === "ready" ||
+        state.room.status === "playing"),
+    start,
+    leave,
+    refresh,
   };
 }

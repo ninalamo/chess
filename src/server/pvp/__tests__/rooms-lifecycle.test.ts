@@ -904,7 +904,7 @@ describe("PvP room lifecycle API routes", () => {
   });
 
   it("all four routes pass through 401 without calling services", async () => {
-    requireUserMock.mockResolvedValue(unauthorizedResult());
+    requireUserMock.mockImplementation(async () => unauthorizedResult());
     const responses = await Promise.all([
       stateRoute.GET({} as Request, context()),
       startRoute.POST({} as Request, context()),

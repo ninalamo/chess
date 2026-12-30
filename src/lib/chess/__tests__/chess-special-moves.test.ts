@@ -10,27 +10,39 @@ describe('ChessGame Special Moves', () => {
 
   describe('castling', () => {
     it('allows kingside castling using O-O notation', () => {
-      // Use chess.js native castling notation "O-O"
+      // Clear the kingside path first: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5
+      standardPos.move('w', { from: [4, 1], to: [4, 3] });
+      standardPos.move('b', { from: [4, 6], to: [4, 4] });
+      standardPos.move('w', { from: [6, 0], to: [5, 2] });
+      standardPos.move('b', { from: [1, 7], to: [2, 5] });
+      standardPos.move('w', { from: [5, 0], to: [2, 3] });
+      standardPos.move('b', { from: [5, 7], to: [2, 4] });
       const result = standardPos.move('w', 'O-O');
       expect(result.error).toBeUndefined();
       const snapshot = standardPos.getSnapshot();
       expect(snapshot.turn).toBe('b');
-      // King should have moved to g1 (file index 6)
-      expect(snapshot.board[0][6]).toBe('k'); // king on g1
-      // Rook should have moved to f1 (file index 5)
-      expect(snapshot.board[0][5]).toBe('r'); // rook on f1
+      // Snapshot board row 0 is rank 8, row 7 is rank 1.
+      expect(snapshot.board[7][6]).toBe('k'); // king on g1
+      expect(snapshot.board[7][5]).toBe('r'); // rook on f1
     });
 
     it('allows queenside castling using O-O-O notation', () => {
-      // Use chess.js native castling notation "O-O-O"
+      // Clear the queenside path: 1. d4 d5 2. Nc3 Nc6 3. Bf4 Bf5 4. Qd2 Qd7
+      standardPos.move('w', { from: [3, 1], to: [3, 3] });
+      standardPos.move('b', { from: [3, 6], to: [3, 4] });
+      standardPos.move('w', { from: [1, 0], to: [2, 2] });
+      standardPos.move('b', { from: [1, 7], to: [2, 5] });
+      standardPos.move('w', { from: [2, 0], to: [5, 3] });
+      standardPos.move('b', { from: [2, 7], to: [5, 4] });
+      standardPos.move('w', { from: [3, 0], to: [3, 1] });
+      standardPos.move('b', { from: [3, 7], to: [3, 6] });
       const result = standardPos.move('w', 'O-O-O');
       expect(result.error).toBeUndefined();
       const snapshot = standardPos.getSnapshot();
       expect(snapshot.turn).toBe('b');
-      // Queen should have moved to c1
-      expect(snapshot.board[0][2]).toBe('k');
-      // Rook should have moved to d1
-      expect(snapshot.board[0][3]).toBe('r');
+      // King on c1, rook on d1 (row 7 = rank 1).
+      expect(snapshot.board[7][2]).toBe('k');
+      expect(snapshot.board[7][3]).toBe('r');
     });
 
     it('rejects castling when king has moved', () => {

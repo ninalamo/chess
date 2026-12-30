@@ -40,6 +40,7 @@ export async function POST(
   const target = record.target as string | undefined;
   const scope = record.scope as string | undefined;
 
+  const { code } = await context.params;
   try {
     const result = await leaveRoom(auth.user.id, code, target, scope);
     return NextResponse.json(result, {

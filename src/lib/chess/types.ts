@@ -13,7 +13,7 @@ export interface MoveOutcome {
   gameOver: boolean;
   winner?: Color;
   drawReason?: 'stalemate' | 'threefold' | 'fifty-move' | 'insufficient-material';
-  error?: 'out-of-turn' | 'opponent-piece' | 'illegal-move' | 'self-check';
+  error?: 'out-of-turn' | 'opponent-piece' | 'illegal-move' | 'self-check' | 'promotion-required';
 }
 
 export type GameStatus =
