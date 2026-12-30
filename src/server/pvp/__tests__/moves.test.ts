@@ -257,20 +257,21 @@ describe("submitRoomMove service", () => {
   });
 
   it("requires a promotion piece on the last rank, then promotes (AC-23)", async () => {
+    // 1. a4 b5 2. axb5 a6 3. bxa6 Nc6 4. a7 Rb8 — pawn ready to promote on a8.
     const seedMoves: MoveInput[] = [
-      { from: [4, 1], to: [4, 3] }, // e4
+      { from: [0, 1], to: [0, 3] }, // a4
+      { from: [1, 6], to: [1, 4] }, // b5
+      { from: [0, 3], to: [1, 4] }, // axb5
       { from: [0, 6], to: [0, 5] }, // a6
-      { from: [4, 3], to: [4, 4] }, // e5
-      { from: [0, 5], to: [0, 4] }, // a5
-      { from: [4, 4], to: [4, 5] }, // e6
-      { from: [0, 4], to: [0, 3] }, // a4
-      { from: [4, 5], to: [3, 6] }, // exd7
+      { from: [1, 4], to: [0, 5] }, // bxa6
       { from: [1, 7], to: [2, 5] }, // Nc6
+      { from: [0, 5], to: [0, 6] }, // a7
+      { from: [0, 7], to: [1, 7] }, // Rb8
     ];
     store.seedRoom({ moves: seedMoves });
 
     await expectError(
-      submitRoomMove("host-1", "ABC234", { from: [3, 6], to: [2, 7] }, makeDeps(store)),
+      submitRoomMove("host-1", "ABC234", { from: [0, 6], to: [0, 7] }, makeDeps(store)),
       422,
       "invalid_promotion",
     );
@@ -279,7 +280,7 @@ describe("submitRoomMove service", () => {
     const promoted = await submitRoomMove(
       "host-1",
       "ABC234",
-      { from: [3, 6], to: [2, 7], promotion: "q" },
+      { from: [0, 6], to: [0, 7], promotion: "q" },
       makeDeps(store),
     );
     expect(promoted.room.moves).toHaveLength(9);
@@ -379,7 +380,7 @@ describe("submitRoomMove service", () => {
   });
 
   it("rejects moves in waiting rooms as room_not_ready (AC-24)", async () => {
-    store.seedRoom({ status: "waiting", guestId: null });
+    store.seedRoom({ status: "waiting" });
     await expectError(
       submitRoomMove("host-1", "ABC234", E2E4, makeDeps(store)),
       409,

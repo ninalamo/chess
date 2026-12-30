@@ -96,7 +96,7 @@ export class ChessGame {
     const { fromAlgebraic, toAlgebraic, promo } = this.parseMoveInput(input);
 
     // 3. Piece-color validation: the piece on `from` must belong to `player`
-    const piece = this.game.get(fromAlgebraic as any);
+    const piece = this.game.get(fromAlgebraic as never);
     if (!piece) {
       return { gameOver: false, winner: undefined, drawReason: undefined, error: 'illegal-move' };
     }

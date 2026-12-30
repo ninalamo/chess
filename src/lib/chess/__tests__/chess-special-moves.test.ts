@@ -1,4 +1,4 @@
-import { ChessGame, type MoveInput, type MoveOutcome, type Color } from '../types';
+import { ChessGame } from '../types';
 import { expect, describe, it, beforeEach } from 'vitest';
 
 describe('ChessGame Special Moves', () => {
