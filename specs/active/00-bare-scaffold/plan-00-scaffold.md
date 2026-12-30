@@ -43,7 +43,7 @@ flowchart LR
 ```mermaid
 flowchart LR
   S[`npx create-next-app@latest`] -->|produces project| P[Project: package.json, tsconfig.json, next.config.js, app/]
-  P -->|enables| D[Downstream chess feature specs (01-11)]
+  P -->|enables| D["Downstream chess feature specs (01-11)"]
   P -->|scoped| ESL[ESLint configured Next.js defaults - scoped to app/]
   classDef scaffold fill:#e3f2fd,stroke:#1976d2,stroke-width:2px;
   class P scaffold;

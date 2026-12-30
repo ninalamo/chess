@@ -1,7 +1,7 @@
 ---
 scope: standalone
 status: approved
-version: 1.4.0
+version: 1.5.0
 spec-root: specs/active
 created: 2026-12-30
 updated: 2026-12-30
@@ -37,6 +37,12 @@ updated: 2026-12-30
 - **Data, schema & migrations:** Enable RLS with least-privilege policies on every exposed table in versioned SQL migrations alongside the spec; validate all inputs (UCI/SAN, promotion piece, game ID, time controls, invites) at the BFF boundary before domain or DB calls; enforce rate limits and non-leaking errors; isolate chess domain rules and clock math in pure, framework-agnostic TypeScript modules decoupled from React, Next.js, and Supabase I/O for unit testing
 - **Security & privacy:** Auth/authz via Supabase RLS with least-privilege policies; secrets hygiene: `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in client contexts, `SUPABASE_SECRET_KEY` strictly in server-only runtimes; never introduce legacy `anon` or `service_role` keys; keep Realtime payloads minimal (delta/ID/compact FEN) and strictly below 256 KB; never host persistent multiplayer WebSockets in Vercel Functions
 - **Code style & non-linter conventions:** `rem` units and SCSS variables/mixins instead of hardcoded `px` values or raw hex color codes; keep board controls responsive and keyboard accessible; strict TypeScript; prefer platform primitives and approved packages
+- **Mermaid diagram hygiene:** When authoring Mermaid blocks in specs or plans:
+  1. Always double-quote node labels, subgraph titles, and edge labels that contain special characters (`(`, `)`, `[`, `]`, `/`, `<`, `>`, `:`, `"`, `&`).
+  2. Never start an unquoted node label with `/` (triggers parallelogram shape syntax) or embed raw `<tag>` placeholders (use `&lt;id&gt;` or plain text).
+  3. Close every `subgraph` with `end`, and never repeat the diagram header (e.g., duplicate `stateDiagram-v2`).
+  4. In `sequenceDiagram`, use `alt ... else ... end` (never two consecutive `alt` blocks), and keep participant IDs free of `()`.
+  5. Use valid `style` properties only (e.g., `fill:`, `stroke:`, `stroke-width:`) and define `classDef` before referencing `:::class`.
 
 ## 3. Testing, Quality & Verified Commands
 

@@ -13,15 +13,15 @@ Define the Supabase Realtime channel topology, private-channel RLS authorization
 ## Architecture & Sequence Diagrams
 ```mermaid
 flowchart TD
-    subgraph Vercel [Vercel / Next.js (Stateless BFF)]
+    subgraph Vercel ["Vercel / Next.js (Stateless BFF)"]
         direction TB
         RB[Route Handlers / Server Actions] -->|canonical reads| PG[Supabase Postgres]
         RB -->|session refresh| PT[proxy.ts]
     end
-    subgraph Browser [Browser (Direct WebSocket)]
+    subgraph Browser ["Browser (Direct WebSocket)"]
         direction TB
         BC[Browser Components] -->|private: true channel| RC[Realtime Client]
-        RC -->|Subscribe| CT[game:<gameId>]
+        RC -->|Subscribe| CT["game:&lt;gameId&gt;"]
         CT -->|Receive Broadcast| BC
         CT -->|Receive Presence| BC
     end

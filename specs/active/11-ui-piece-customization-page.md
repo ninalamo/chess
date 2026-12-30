@@ -18,20 +18,21 @@ Define the `/customize` App Router configuration page (linked directly from `/` 
 
 ```mermaid
 flowchart TD
-    subgraph App [Next.js 16 App Router]
+    subgraph App ["Next.js 16 App Router"]
         direction TB
-        LO[/ Layout Root] -->|shared navigation| NH[Nav Header]
-        NH -->|CTAs| CT[Create Game]
-        NH -->|CTAs| JG[Join Game]
-        NH -->|CTAs| CP[Customize Pieces]
-        CP -->|reserved slot| CW[/customize]
-        CW -->|Server Component| SH[Shell: auth session + initial saved pref]
-        SH -->|hydrate config| PR[PieceRenderer Adapter]
-        PR -->|feed| CB[ChessBoard (06) interactionMode="preview"]
-        PR -->|feed| CPT[CapturedPiecesTray (08)]
+        LO["/ Layout Root"] -->|shared navigation| NH["Nav Header"]
+        NH -->|CTAs| CT["Create Game"]
+        NH -->|CTAs| JG["Join Game"]
+        NH -->|CTAs| CP["Customize Pieces"]
+        CP -->|reserved slot| CW["/customize"]
+        CW -->|Server Component| SH["Shell: auth session + initial saved pref"]
+        SH -->|hydrate config| PR["PieceRenderer Adapter"]
+        PR -->|feed| CB["ChessBoard (06) interactionMode='preview'"]
+        PR -->|feed| CPT["CapturedPiecesTray (08)"]
         CB -->|preview updates| SH
         CPT -->|preview updates| SH
         SH -->|return/create/join| LO
+    end
 ```
 
 ### stateDiagram-v2: `/customize` Editor Lifecycle

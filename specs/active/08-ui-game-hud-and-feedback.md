@@ -18,23 +18,24 @@ Define the in-game client orchestrator and HUD components (`src/components/game-
 
 ```mermaid
 flowchart TD
-    subgraph App [Next.js 16 App Router]
+    subgraph App ["Next.js 16 App Router"]
         direction TB
-        SH[/games/[gameId] Shell] -->|Server Component| GO[Game‑Room Orchestrator (use client)]
-        GO -->|binds| SY[game-sync.ts (05)]
-        GO -->|calls| SA[BFF Server Actions (04)]
-        SY -->|server timestamps| CT[computeRemainingClock() (02)]
-        SY -->|move stream| ML[Move List (SAN)]
-        SY -->|captured material| MC[Captured Pieces Tray]
-        GO -->|pieceRenderer| CB[ChessBoard (06)]
-        GO -->|pieceRenderer| PP[Promotion Picker]
-        GO -->|pieceRenderer| CTy[Captured Pieces Tray]
+        SH["/games/[gameId] Shell"] -->|Server Component| GO["Game-Room Orchestrator (use client)"]
+        GO -->|binds| SY["game-sync.ts (05)"]
+        GO -->|calls| SA["BFF Server Actions (04)"]
+        SY -->|server timestamps| CT["computeRemainingClock() (02)"]
+        SY -->|move stream| ML["Move List (SAN)"]
+        SY -->|captured material| MC["Captured Pieces Tray"]
+        GO -->|pieceRenderer| CB["ChessBoard (06)"]
+        GO -->|pieceRenderer| PP["Promotion Picker"]
+        GO -->|pieceRenderer| CTy["Captured Pieces Tray"]
         CB -->|updates| GO
         PP -->|updates| GO
         CTy -->|updates| GO
-        GO -->|controls| MA[Match Actions (Resign, Abort, Draw, Flip, Rematch)]
-        GO -->|banners| BA[Turn/Check/Game‑Over Banners]
-        GO -->|status| CR[Connection/Resync Indicators]
+        GO -->|controls| MA["Match Actions (Resign, Abort, Draw, Flip, Rematch)"]
+        GO -->|banners| BA["Turn/Check/Game-Over Banners"]
+        GO -->|status| CR["Connection/Resync Indicators"]
+    end
 ```
 
 ### stateDiagram-v2: Game‑Room UI States

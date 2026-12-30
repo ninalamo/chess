@@ -13,16 +13,16 @@ Define the Next.js 16 App Router page structure, navigation shell, auth entry/ca
 ## Routing & Join-Flow Diagrams
 ```mermaid
 flowchart TD
-    subgraph App [Next.js 16 App Router]
+    subgraph App ["Next.js 16 App Router"]
         direction TB
-        LR[Layout Root] -->|shared navigation| NH[Nav Header]
-        NH -->|CTAs| CT[Create Game]
-        NH -->|CTAs| JG[Join Game]
-        NH -->|CTAs| CP[Customize Pieces]
-        CT -->|dynamic| NG[/games/new]
-        JG -->|dynamic| IJ[/join/[token]]
-        CP -->|reserved slot| / (Landing)
-        NG -->|composition slots| AG[/games/[gameId]]
+        LR["Layout Root"] -->|shared navigation| NH["Nav Header"]
+        NH -->|CTAs| CT["Create Game"]
+        NH -->|CTAs| JG["Join Game"]
+        NH -->|CTAs| CP["Customize Pieces"]
+        CT -->|dynamic| NG["/games/new"]
+        JG -->|dynamic| IJ["/join/[token]"]
+        CP -->|reserved slot| LP["/ (Landing)"]
+        NG -->|composition slots| AG["/games/[gameId]"]
         IJ -->|dynamic| AG
         AG -->|composition slots| AG
     end

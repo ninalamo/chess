@@ -42,7 +42,7 @@ sequenceDiagram
         RPC->>CL: clear any pending draw offer via 02-logic-clocks-and-outcome
         RPC-->>SA: canonical result {fen, moveNumber, clockState, status}
         SA-->>C: {ok: true, data: {...}}
-        SA->>updateTag(): invalidate game/lobby cache tags
+        SA->>SA: updateTag() invalidate game/lobby cache tags
     end
 ```
 
@@ -64,7 +64,8 @@ flowchart TD
     end
     style Browser fill:#e3f2fd,stroke:#311b92,stroke-width:2px
     style Server fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
-    proxy:::excluded -->|session refresh only| SH
+    proxy["proxy.ts"] -->|session refresh only| SH
+    classDef excluded fill:#f5f5f5,stroke:#9e9e9e,stroke-dasharray: 5 5
     class proxy excluded
 ```
 
