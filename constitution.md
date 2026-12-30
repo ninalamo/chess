@@ -1,7 +1,7 @@
 ---
 scope: standalone
 status: approved
-version: 1.0.0
+version: 1.4.0
 spec-root: specs/active
 created: 2026-12-30
 updated: 2026-12-30
@@ -12,15 +12,18 @@ updated: 2026-12-30
 ## 1. Repository Topology & SDD Boundaries
 | Repo / Project | Path | Git Root | Stack(s) | Base Branch | SDD Mode | Spec Root | Specialist Agent |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `multiplayer-chess` | `.` | `.\.git` | `Unknown (hobby project)` | `master` | `standalone` | `specs/active` | `manual` |
+| `multiplayer-chess` | `chess-next-scaffold/` | `.\.git` | `Next.js App Router (TypeScript)` | `master` | `standalone` | `specs/active` | `manual` |
+
+- **Code location:** Application code lives in `chess-next-scaffold/` (created by `00-bare-scaffold`). Run commands (`npm run dev`, `npm run build`, `npm run lint`, etc.) and place new app/component/domain files inside `chess-next-scaffold/`.
 
 ### Spec File Placement & Ordering
 - All specification files **MUST** reside under `specs/active/<slug>.md` (where `<slug>` is the kebab-case identifier for the feature/area).
 - The constitution enforces a **mandatory ordering gate**: `plan`, `implement`, and `verify` skills refuse to run unless the governing `constitution.md` has `status: approved`.
-- Specs are developed in sequential order based on dependency chains:
-  1. **Foundational specs** (logic, auth, schema) must be `approved` before downstream UI/integration specs can be created.
-  2. Each new spec must list its `Depends On` in the frontmatter, referencing previously approved specs by slug.
-  3. The `plan` skill will not run if any listed dependency is not `approved` or `planned`.
+- Specs are developed in **UI-first order** (preserving only already-implemented baseline work):
+  1. **Implemented baseline** (`00-bare-scaffold`) stays in place.
+  2. **Rendered pages & UI game elements first** (`06`, `07`, `08`, `11`) may be planned and implemented ahead of all unimplemented logic and infra specs using typed mock/stubbed adapters (including a stubbed board/move helper for `01`, and a stubbed sprite catalog / `localStorage` preview adapter for `11-ui-piece-customization-page` so chess pieces can be edited from the get-go).
+  3. **Game logic & skin config next** (`01`, `02`, `09`), followed by **infrastructure & persistence wiring** (`03`, `04`, `05`, `10`).
+  4. Each spec lists its runtime `Depends On` by slug; when planning UI-first, unmet logic/infra dependencies are satisfied via explicit mock/stub boundaries noted in the plan (not by skipping or weakening server authority later).
 - **Never silently overwrite** an existing spec. If `specs/active/<slug>/spec.md` exists, the skill must show its current `status` and ask whether to revise, pick a new `<slug>`, or leave it untouched (revision gate).
 - Artifact tracking: `constitution.md` and `specs/` are `local-excluded (user-managed)` — do not edit `.gitignore` or `.git/info/exclude` automatically.
 

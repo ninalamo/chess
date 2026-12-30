@@ -15,3 +15,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Code Location
+
+- Application code lives in `chess-next-scaffold/` (Next.js App Router scaffold created by `00-bare-scaffold`).
+- Run commands (`npm run dev`, `npm run build`, `npm run lint`, etc.) and place new app/component/domain files inside `chess-next-scaffold/`.
+- See `constitution.md` and `specs/active/spec-tracker.md` for governing rules and the UI-first spec roadmap.
