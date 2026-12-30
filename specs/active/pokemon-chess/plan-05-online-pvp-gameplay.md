@@ -13,7 +13,7 @@ updated: 2026-12-28
 
 ## Scope & Boundaries
 - **Delivers:** The PvP game page for host and guest from the standard starting position, a server-authoritative move API reusing the plan-01 rules adapter, an atomic append-move RPC, Realtime state synchronization/refetch, Pokemon/classic board rendering with both sides' assignments and side chips, turn/check/checkmate/draw result lock, in-game leave/refresh/close abandonment with remaining-player notification and no rejoin, and full two-browser Playwright tests.
-- **Out of scope for this plan:** Room creation, join codes, assignment validation, lobby page, and lobby leave (plan-04); catalog seeding and setup picker (plan-03); AI (plan-02); rules core (plan-01); clocks/undo/resign/draw offers and any reconnect/resume (spec Non-Goals).
+- **Out of scope for this plan:** Room creation, join codes, assignment validation, lobby page, and lobby leave (plan-04); catalog seeding and setup picker (plan-03); AI (plan-02); rules core (plan-01); clocks/undo/resign/draw offers and any reconnect/resume (spec Non-Goals). **Versus-AI mode and associated AI opponent behavior have been removed from this feature set.**
 - **Stack / Agent note:** Next.js 16 App Router + Supabase cloud + Realtime under `nextjs-developer`. Migration `0003_pvp_gameplay.sql` is applied by the user in the Supabase SQL editor. Playwright Chromium is installed once during implementation; E2E needs `.env.local` and cloud migrations `0001`-`0003`.
 
 ## Calibrated Decisions

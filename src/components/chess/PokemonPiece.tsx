@@ -12,12 +12,31 @@ const PIECE_INDEX_MAP: Record<Piece, number> = {
 };
 
 /**
+ * Retrieves sprite URL from localStorage cache for a given piece group.
+ * Returns empty string if cache is absent, stale, or not in browser environment.
+ */
+function getSpriteFromCache(pieceGroup: 'pawn' | 'knight' | 'bishop' | 'rook' | 'queen' | 'king'): string {
+  if (typeof window === 'undefined') return '';
+  try {
+    const raw = window.localStorage.getItem('pokemon-sprite-cache-v1')
+    if (!raw) return ''
+    const cache = JSON.parse(raw)
+    if (cache.version !== 'v1') return ''
+    const spriteUrl = cache.sprites[pieceGroup]
+    return spriteUrl || ''
+  } catch {
+    return ''
+  }
+}
+
+/**
  * Renders a single chess piece as a Pokemon sprite with an explicit side chip.
  * - Resolves the piece's side assignment for the piece's group
- * - Shows that Pokemon's Storage sprite from the catalog
+ * - Shows that Pokemon's sprite from the catalog OR localStorage cache
  * - Always renders an explicit White/Black side chip (data-side plus visible/tint/badge)
  * - All pawns of a side share one sprite; both knights/bishops/rooks share their group's sprite
  * - Queen and king use their own assignments
+ * - Uses localStorage cache for first-access avoidance; subsequent loads reuse cached data
  */
 export function PokemonPiece({
   piece,
@@ -32,13 +51,26 @@ export function PokemonPiece({
 }): JSX.Element {
   const side = getPieceSide(piece, viewerColor);
   const assignments = sideAssignments[side];
-  
+
   // Resolve the specific piece group's ID to a catalog entry
   const assignedId = assignments ? assignments[piece.toLowerCase() as Piece] : undefined;
   const entry = assignedId != null && catalog
     ? catalog.find((e) => e.id === assignedId)
     : null;
-  const spriteSrc = entry?.spriteUrl || "";
+
+  // --- Cache Integration ---
+  // Check localStorage cache first for sprite data
+  let spriteSrc = entry?.spriteUrl || "";
+
+  // If no entry from catalog, try localStorage cache
+  if (!spriteSrc) {
+    const pieceGroup = piece.toLowerCase() as 'pawn' | 'knight' | 'bishop' | 'rook' | 'queen' | 'king'
+    const cachedUrl = getSpriteFromCache(pieceGroup)
+    if (cachedUrl) {
+      spriteSrc = cachedUrl
+    }
+  }
+  // --------------------------
 
   // Build accessible label for screen readers
   const sideLabel = side === "w" ? "White" : "Black";
