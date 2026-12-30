@@ -1,0 +1,69 @@
+---
+scope: standalone
+status: approved
+version: 1.0.0
+spec-root: specs/active
+created: 2026-12-30
+updated: 2026-12-30
+---
+
+# Constitution: Multiplayer Chess Repository
+
+## 1. Repository Topology & SDD Boundaries
+| Repo / Project | Path | Git Root | Stack(s) | Base Branch | SDD Mode | Spec Root | Specialist Agent |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `multiplayer-chess` | `.` | `.\.git` | `Unknown (hobby project)` | `master` | `standalone` | `specs/active` | `manual` |
+
+### Spec File Placement & Ordering
+- All specification files **MUST** reside under `specs/active/<slug>.md` (where `<slug>` is the kebab-case identifier for the feature/area).
+- The constitution enforces a **mandatory ordering gate**: `plan`, `implement`, and `verify` skills refuse to run unless the governing `constitution.md` has `status: approved`.
+- Specs are developed in sequential order based on dependency chains:
+  1. **Foundational specs** (logic, auth, schema) must be `approved` before downstream UI/integration specs can be created.
+  2. Each new spec must list its `Depends On` in the frontmatter, referencing previously approved specs by slug.
+  3. The `plan` skill will not run if any listed dependency is not `approved` or `planned`.
+- **Never silently overwrite** an existing spec. If `specs/active/<slug>/spec.md` exists, the skill must show its current `status` and ask whether to revise, pick a new `<slug>`, or leave it untouched (revision gate).
+- Artifact tracking: `constitution.md` and `specs/` are `local-excluded (user-managed)` — do not edit `.gitignore` or `.git/info/exclude` automatically.
+
+- **Cross-boundary contract ownership (if shared/hybrid):** N/A - standalone repo, no cross-repo contracts
+- **Excluded repos (if any):** None
+
+## 2. Non-Negotiable Engineering Guardrails
+
+- **Architecture & restraint:** Server-authoritative chess integrity (move legality, check, checkmate, stalemate, draw detection via chess.js on server); client-side chess.js checks strictly as UX previews; reject any move disagreeing with persisted Postgres state; atomic Postgres transaction/RPC with optimistic concurrency checking and idempotency keys; compute remaining clocks and flag-fall adjudication from persisted server timestamps and increments only
+- **Dependencies:** Only approved packages (`next`, `@supabase/ssr`, `@supabase/supabase-js`, `chess.js`, `rem` units and SCSS variables/mixins); any new runtime dependency must be justified in the approved spec/plan first; justify any new dependency in approved spec/plan first
+- **Data, schema & migrations:** Enable RLS with least-privilege policies on every exposed table in versioned SQL migrations alongside the spec; validate all inputs (UCI/SAN, promotion piece, game ID, time controls, invites) at the BFF boundary before domain or DB calls; enforce rate limits and non-leaking errors; isolate chess domain rules and clock math in pure, framework-agnostic TypeScript modules decoupled from React, Next.js, and Supabase I/O for unit testing
+- **Security & privacy:** Auth/authz via Supabase RLS with least-privilege policies; secrets hygiene: `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in client contexts, `SUPABASE_SECRET_KEY` strictly in server-only runtimes; never introduce legacy `anon` or `service_role` keys; keep Realtime payloads minimal (delta/ID/compact FEN) and strictly below 256 KB; never host persistent multiplayer WebSockets in Vercel Functions
+- **Code style & non-linter conventions:** `rem` units and SCSS variables/mixins instead of hardcoded `px` values or raw hex color codes; keep board controls responsive and keyboard accessible; strict TypeScript; prefer platform primitives and approved packages
+
+## 3. Testing, Quality & Verified Commands
+
+- **Testing standard:** TDD/BDD posture; write domain tests (legality, castling, en passant, promotion, termination, rejections) and integration tests (concurrent move conflicts, seat auth, RLS, BFF validation); unit testing of pure chess domain modules; mandatory tests for new handlers/services
+- **Verified commands (per repo/stack):**
+  - `chess repo`: build `npm run build`, test `npm test`, lint/format `npm run lint` (all confirmed on disk; mark missing ones clearly as `none configured`)
+
+## 4. Boundary & Stack-Agent Routing
+
+- **Single-stack isolation:** Each implementation task targets one repo and one stack/agent.
+- **Cross-stack / cross-repo handoffs:** Never let one specialist agent edit another stack's files; sequence contract producer before consumer via ordered plans (`depends-on`).
+
+## 5. Git, Branch, Worktree & Artifact Policy
+
+- **Git safety:** Never auto-commit, auto-push, rebase, merge, reset, clean, or force-delete branches/worktrees.
+- **Worktree per spec:** Named directly after `<slug>`. For **cross-boundary** specs touching multiple Git repos, coordinate matching `<slug>` branches/worktrees inside **each participating repo** (not per plan or task).
+- **Artifact tracking:** `constitution.md` and `specs/` are `local-excluded (user-managed)`.
+
+## 6. Hard Enforcement vs. Soft Rules
+
+- **Enforced by tooling / permissions:** Verified CI OpenCode analyzers and checks; git/permission linters; rules suites; test suites
+- **Enforced by agent/skill discipline:** Architectural and conventions; doc lifecycle restraint; reuse-first; spec
+
+## 7. Predecessor Gate, Exceptions & Amendments
+
+- **Predecessor rule:** `spec`, `plan`, `implement`, and `verify` must refuse to run unless this constitution is `status: approved`.
+- **Exceptions:** Require explicit user approval recorded in the active plan/spec decisions—never silent bypass.
+- **Amendments:** Changes here require resetting `status: approved`, bumping `version`, flagging impacted active specs, and explicit user re-approval.
+
+## Open Decisions
+
+- <tech-stack>: Determine actual tech stack (Next.js version, Supabase features, chess.js integration points) - currently unknown; needs discovery before spec drafting
+- <test-framework>: Select and configure test runner/jest/vitest setup for domain and integration tests
