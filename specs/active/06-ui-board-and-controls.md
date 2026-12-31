@@ -6,7 +6,7 @@ sub-status:
   plan-01/T-02: done
   plan-01/T-03: done
   plan-01/T-04: done
-  plan-01/T-05: pending
+  plan-01/T-05: done
   plan-01/T-06: pending
   plan-01/T-07: pending
   plan-01/T-08: done

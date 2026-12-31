@@ -42,6 +42,7 @@ export interface ChessBoardProps {
 export interface PromotionPickerProps {
   readonly color: 'w' | 'b';
   readonly targetSquare: string;
+  readonly pieceRenderer?: PieceRenderer;
   readonly onSelect: (promotion: 'q' | 'r' | 'b' | 'n') => void;
   readonly onCancel: () => void;
 }

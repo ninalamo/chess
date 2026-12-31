@@ -6,6 +6,7 @@ import './ChessBoard.scss';
 import type { BoardOrientation, ChessBoardProps } from './types';
 import { renderPiece } from './PieceRenderer';
 import { getLegalMovesFromSquare } from '../../__mocks__/logic-chess-core';
+import PromotionPicker from './PromotionPicker';
 
 // --- Constants ---
 
@@ -80,6 +81,10 @@ export function ChessBoard({ fen, orientation, interactionMode = 'interactive', 
   const [dragStartDistance, setDragStartDistance] = useState(0);
   const interactionDisabled = isDragging && dragSourceSquare !== null;
 
+  // --- Pawn promotion picker state (T-05) ---
+  const [showPromotionPicker, setShowPromotionPicker] = useState(false);
+  const promotionTargetSquareRef = useRef<string | null>(null);
+
   /** Handles square click for selection and move targeting. */
   function handleSquareClick(square: string): void {
     if (interactionMode !== 'interactive') return;
@@ -119,8 +124,54 @@ export function ChessBoard({ fen, orientation, interactionMode = 'interactive', 
   /** Emits an optimistic move attempt from one square to another. */
   function handleMoveAttempt(from: string, to: string): void {
     if (interactionMode !== 'interactive') return;
+
+    // Check for pawn promotion
+    const piece = from ? pieceMap[from] : null;
+    const isPromotion = isPawnPromotion(piece ?? '', from, to);
+
+    if (isPromotion && selectedSquare) {
+      setShowPromotionPicker(true);
+      promotionTargetSquareRef.current = to;
+      return;
+    }
+
     // TODO: emit onMoveAttempt({ from, to }) to parent — wired in later plan
+    setSelectedSquare(null);
+    setLegalMoves(new Set());
   }
+
+  /** Checks if a move is a pawn promotion. */
+  function isPawnPromotion(piece: string, from: string | null, to: string): boolean {
+    const isPawn = piece.toUpperCase() === 'P';
+    if (!isPawn) return false;
+    if (!from) return false;
+
+    // Promotion on rank 1 (black) or rank 8 (white)
+    const fromRank = parseInt(from.slice(-1), 10);
+    const toRank = parseInt(to.slice(-1), 10);
+
+    const isWhite = piece === piece.toUpperCase();
+    const targetRank = isWhite ? 8 : 1;
+
+    return toRank === targetRank && (fromRank !== targetRank || true);
+  }
+
+  /** Handle promotion selection. */
+  const handlePromotionSelect = useCallback(
+    (promotion: 'q' | 'r' | 'b' | 'n') => {
+      setShowPromotionPicker(false);
+      // TODO: emit onMoveAttempt({ from, to, promotion }) — wired in later plan
+      setSelectedSquare(null);
+      setLegalMoves(new Set());
+    },
+    [],
+  );
+
+  /** Handle promotion cancellation. */
+  const handlePromotionCancel = useCallback(() => {
+    setShowPromotionPicker(false);
+    promotionTargetSquareRef.current = null;
+  }, []);
 
   /** Checks if a square is a legal move target. */
   function isLegalTarget(square: string): boolean {
@@ -352,6 +403,17 @@ export function ChessBoard({ fen, orientation, interactionMode = 'interactive', 
             showRoleBadge: false,
           })}
         </div>
+      ) : null}
+
+      {/* Pawn promotion picker (T-05) */}
+      {showPromotionPicker && selectedSquare && promotionTargetSquareRef.current ? (
+        <PromotionPicker
+          color={orientation}
+          targetSquare={promotionTargetSquareRef.current}
+          pieceRenderer={(props) => renderPiece(props)}
+          onSelect={handlePromotionSelect}
+          onCancel={handlePromotionCancel}
+        />
       ) : null}
     </div>
   );
