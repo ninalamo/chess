@@ -100,7 +100,7 @@ flowchart TD
 - **Verify:** Unit tests cover click selection and highlight rendering.
 
 ### T-04: Implement native pointer drag‑and‑drop with threshold
-- **Status:** pending
+- **Status:** done
 - **Covers:** AC‑6
 - **Files:** `ChessBoard.tsx`
 - **Change:** Pointermove logic, ghost element, threshold check, attempt move on drop.

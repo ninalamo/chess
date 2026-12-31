@@ -87,3 +87,14 @@
   left: 50%;
   transform: translate(-50%, -50%);
 }
+
+/* Drag-and-drop ghost (T-04) */
+.chess-board__drag-ghost {
+  width: calc(var(--chess-board-square-size, 5rem) * 1.2);
+  height: calc(var(--chess-board-square-size, 5rem) * 1.2);
+}
+
+/* Source square dimming during drag */
+.chess-board__square--drag-origin {
+  opacity: 0.5;
+}

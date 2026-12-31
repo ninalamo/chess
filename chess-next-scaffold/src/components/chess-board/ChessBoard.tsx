@@ -1,11 +1,15 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useRef, useCallback, useLayoutEffect } from 'react';
 import './_variables.scss';
 import './ChessBoard.scss';
 import type { BoardOrientation, ChessBoardProps } from './types';
 import { renderPiece } from './PieceRenderer';
 import { getLegalMovesFromSquare } from '../../__mocks__/logic-chess-core';
+
+// --- Constants ---
+
+const THRESHOLD_PX = 10; // Pointer distance threshold to initiate drag (px)
 
 // --- Helpers ---
 
@@ -68,6 +72,14 @@ export function ChessBoard({ fen, orientation, interactionMode = 'interactive', 
   const [selectedSquare, setSelectedSquare] = useState<string | null>(null);
   const [legalMoves, setLegalMoves] = useState<Set<string>>(new Set());
 
+  // --- Drag-and-drop state (T-04) ---
+  const dragGhostRef = useRef<HTMLDivElement>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [dragSourceSquare, setDragSourceSquare] = useState<string | null>(null);
+  const [pointerPosition, setPointerPosition] = useState<{ x: number; y: number } | null>(null);
+  const [dragStartDistance, setDragStartDistance] = useState(0);
+  const interactionDisabled = isDragging && dragSourceSquare !== null;
+
   /** Handles square click for selection and move targeting. */
   function handleSquareClick(square: string): void {
     if (interactionMode !== 'interactive') return;
@@ -104,6 +116,12 @@ export function ChessBoard({ fen, orientation, interactionMode = 'interactive', 
     setLegalMoves(new Set());
   }
 
+  /** Emits an optimistic move attempt from one square to another. */
+  function handleMoveAttempt(from: string, to: string): void {
+    if (interactionMode !== 'interactive') return;
+    // TODO: emit onMoveAttempt({ from, to }) to parent — wired in later plan
+  }
+
   /** Checks if a square is a legal move target. */
   function isLegalTarget(square: string): boolean {
     return legalMoves.has(square);
@@ -114,6 +132,123 @@ export function ChessBoard({ fen, orientation, interactionMode = 'interactive', 
     return selectedSquare === square;
   }
 
+  // --- Pointer event state tracking (T-04) ---
+  const pointerDownRef = useRef<{ x: number; y: number; square: string } | null>(null);
+
+  /** Gets the square name at a given screen coordinate via elementFromPoint. */
+  function getSquareAtCoords(x: number, y: number): string | null {
+    const el = document.elementFromPoint(x, y);
+    if (!el || !(el instanceof HTMLElement)) return null;
+    return (el.closest('[data-square]') as HTMLElement | null)?.dataset.square ?? null;
+  }
+
+  /** Applies touch-action style to prevent scroll during drag. */
+  function setTouchAction(action: string): void {
+    document.documentElement.style.setProperty('--touch-action', action);
+  }
+
+  /** Handles pointer down on a square — prepares for possible drag. */
+  const handleSquarePointerDown = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>, square: string) => {
+      if (interactionMode !== 'interactive') return;
+      // Prevent interaction while already dragging another piece
+      if (isDragging) return;
+
+      pointerDownRef.current = { x: e.clientX, y: e.clientY, square };
+    },
+    [interactionMode, isDragging],
+  );
+
+  /** Handles pointer move during an active drag. */
+  const handlePointerMove = useCallback(
+    (e: PointerEvent) => {
+      if (!dragSourceSquare || !pointerDownRef.current) return;
+
+      const dx = e.clientX - pointerDownRef.current.x;
+      const dy = e.clientY - pointerDownRef.current.y;
+      const distance = Math.sqrt(dx * dx + dy * dy);
+      setDragStartDistance(distance);
+      setPointerPosition({ x: e.clientX, y: e.clientY });
+
+      // Threshold exceeded — officially drag mode
+      if (distance > THRESHOLD_PX && !isDragging) {
+        setIsDragging(true);
+        setTouchAction('none');
+        document.addEventListener('pointercancel', handlePointerCancel, { once: true });
+      }
+    },
+    [dragSourceSquare, isDragging],
+  );
+
+  /** Handles pointer cancel (touch end, system interruption). */
+  const handlePointerCancel = useCallback(() => {
+    setTouchAction('');
+    setIsDragging(false);
+    setDragSourceSquare(null);
+    setPointerPosition(null);
+    setDragStartDistance(0);
+    pointerDownRef.current = null;
+    document.removeEventListener('pointermove', handlePointerMove);
+  }, [handlePointerMove]);
+
+  /** Handles pointer up — attempt move or reset. */
+  const handlePointerUp = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!dragSourceSquare || !pointerDownRef.current) return;
+
+      setTouchAction('');
+
+      // If threshold was crossed, treat as drag drop
+      if (isDragging && dragStartDistance > THRESHOLD_PX) {
+        const targetSquare = getSquareAtCoords(e.clientX, e.clientY);
+
+        if (targetSquare !== dragSourceSquare) {
+          // Only attempt valid moves from the mock core
+          const legalTarget = [...legalMoves].includes(targetSquare ?? '');
+          if (legalTarget && targetSquare) {
+            handleMoveAttempt(dragSourceSquare, targetSquare);
+          }
+        }
+
+        // Clean up drag state regardless of outcome
+        setIsDragging(false);
+        setDragSourceSquare(null);
+        setPointerPosition(null);
+        setDragStartDistance(0);
+        pointerDownRef.current = null;
+        document.removeEventListener('pointermove', handlePointerMove);
+        return;
+      }
+
+      // Below threshold — treat as click (handled by onClick)
+      setIsDragging(false);
+      setDragSourceSquare(null);
+      setPointerPosition(null);
+      setDragStartDistance(0);
+      pointerDownRef.current = null;
+    },
+    [dragSourceSquare, isDragging, dragStartDistance, legalMoves, handleMoveAttempt, handlePointerMove],
+  );
+
+  /** Handles clicks on board areas not inside a square (empty space). */
+  const handleBoardClick = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      // If dragging, ignore clicks — drag handles the outcome
+      if (isDragging) return;
+      handleSquareClick(e.currentTarget.dataset.square ?? '');
+    },
+    [isDragging],
+  );
+
+  /** Cleanup effect for global pointer listeners during drag. */
+  useLayoutEffect(() => {
+    if (!isDragging) return;
+    document.addEventListener('pointermove', handlePointerMove);
+    return () => {
+      document.removeEventListener('pointermove', handlePointerMove);
+    };
+  }, [isDragging, handlePointerMove]);
+
   return (
     <div
       className="chess-board"
@@ -123,7 +258,9 @@ export function ChessBoard({ fen, orientation, interactionMode = 'interactive', 
         '--board-square-size': 'var(--chess-board-square-size, 5rem)',
         '--chess-piece-fill': 'var(--chess-piece-fill, #ffffff)',
         '--chess-piece-stroke': 'var(--chess-piece-stroke, #000000)',
+        '--touch-action': isDragging ? 'none' : 'auto',
       } as React.CSSProperties}
+      onClick={handleBoardClick}
     >
       {/* Rank labels (left column) */}
       <div className="chess-board__rank-labels">
@@ -142,16 +279,28 @@ export function ChessBoard({ fen, orientation, interactionMode = 'interactive', 
           const bgClass = isLight ? 'chess-board__square--light' : 'chess-board__square--dark';
           const selected = isSelected(squareName);
           const legalTarget = isLegalTarget(squareName);
+          const isDragOrigin = !interactionDisabled && isDragging && dragSourceSquare === squareName;
 
           return (
             <div
               key={squareName}
-              className={`chess-board__square ${bgClass}${selected ? ' chess-board__square--selected' : ''}${legalTarget ? ' chess-board__square--legal-target' : ''}`}
+              className={`chess-board__square ${bgClass}${selected ? ' chess-board__square--selected' : ''}${legalTarget ? ' chess-board__square--legal-target' : ''}${isDragOrigin ? ' chess-board__square--drag-origin' : ''}`}
               role="gridcell"
               aria-label={`${file}${rank}${selected ? ', selected' : ''}${legalTarget ? ', legal move target' : ''}`}
               tabIndex={interactionMode === 'interactive' ? 0 : undefined}
               data-square={squareName}
               onClick={() => handleSquareClick(squareName)}
+              onPointerDown={(e) => {
+                handleSquarePointerDown(e, squareName);
+                // Capture pointer to track across element boundaries
+                if (interactionMode === 'interactive' && (!isDragging || dragSourceSquare !== null)) {
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                }
+              }}
+              onPointerUp={handlePointerUp}
+              style={{
+                pointerEvents: interactionDisabled && !isSelected(squareName) && squareName !== dragSourceSquare ? 'none' : undefined,
+              }}
             >
               {/* Legal move indicator (dot or capture ring) */}
               {legalTarget && !pieceMap[squareName] && (
@@ -180,6 +329,30 @@ export function ChessBoard({ fen, orientation, interactionMode = 'interactive', 
           </div>
         ))}
       </div>
+
+      {/* Drag ghost — only visible when threshold exceeded */}
+      {isDragging && dragSourceSquare && pieceMap[dragSourceSquare] && dragStartDistance > THRESHOLD_PX && pointerPosition ? (
+        <div
+          ref={dragGhostRef}
+          className="chess-board__drag-ghost"
+          data-square={dragSourceSquare}
+          style={{
+            position: 'fixed',
+            pointerEvents: 'none',
+            zIndex: 100,
+            left: `${pointerPosition.x - 24}px`,
+            top: `${pointerPosition.y - 24}px`,
+          }}
+        >
+          {renderPiece({
+            piece: pieceMap[dragSourceSquare],
+            square: dragSourceSquare,
+            isSelected: true,
+            isDragging: true,
+            showRoleBadge: false,
+          })}
+        </div>
+      ) : null}
     </div>
   );
 }
