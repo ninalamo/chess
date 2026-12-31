@@ -1,6 +1,6 @@
 ---
 slug: 04-infra-move-and-match-bff
-status: draft
+status: approved
 created: 2026-12-30
 updated: 2026-12-30
 ---
@@ -42,7 +42,7 @@ sequenceDiagram
         RPC->>CL: clear any pending draw offer via 02-logic-clocks-and-outcome
         RPC-->>SA: canonical result {fen, moveNumber, clockState, status}
         SA-->>C: {ok: true, data: {...}}
-        SA->>updateTag(): invalidate game/lobby cache tags
+        SA->>SA: updateTag() invalidate game/lobby cache tags
     end
 ```
 
@@ -64,7 +64,8 @@ flowchart TD
     end
     style Browser fill:#e3f2fd,stroke:#311b92,stroke-width:2px
     style Server fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
-    proxy:::excluded -->|session refresh only| SH
+    proxy["proxy.ts"] -->|session refresh only| SH
+    classDef excluded fill:#f5f5f5,stroke:#9e9e9e,stroke-dasharray: 5 5
     class proxy excluded
 ```
 
@@ -230,21 +231,23 @@ Committed updates on `games`/`moves` must produce deterministic single-row/atomi
 | **Client-bundle grep proving `SUPABASE_SECRET_KEY` never ships client-side** | Build-time verification; zero hits in dist output |
 
 ## Calibration & Open Questions
-List crisp decision items requiring human sign-off before marking `approved`:
 
-1. **Input validation library:** Add `zod` (requires spec/plan justification per Article VI.5) or write lightweight zero-dependency TypeScript boundary validators?
-2. **RPC execution boundary:** Call privileged Postgres RPCs exclusively from server code using `SUPABASE_SECRET_KEY` (with `REVOKE EXECUTE` from `anon`/`authenticated`), OR grant `EXECUTE` to `authenticated` on `SECURITY DEFINER` RPCs that check `auth.uid()` internally?
-3. **Authoritative move timestamp:** Use Postgres `clock_timestamp()` inside the RPC (with a drift check / re-adjudication against Next.js pre-check) vs. trusting Next.js `nowMs` passed into the RPC?
-4. **Idempotency key convention:** Client-generated UUIDv4 per user action (persisted across retries of the same move) vs. deterministic tuple?
-5. **Conflict response payload:** Return only `{ code: 'STALE_TURN_VERSION', currentMoveNumber }` (prompting caller to refetch) or include the compact canonical snapshot (`fen`, `moveNumber`, `clockState`, `status`) to save a round trip?
-6. **Rate-limit backing store:** Managed Redis/Upstash (requires new dependency/service approval), Postgres-backed counter/window table, or Vercel Firewall / WAF rules (noting serverless in-memory limits are not durable across instances)?
-7. **Abandonment sweep scheduling:** Vercel Cron Jobs calling `POST /api/cron/sweep-abandoned` (with `CRON_SECRET` — noting plan frequency limits) vs. Supabase `pg_cron` calling the RPC directly inside Postgres?
-8. **Read/resync endpoint:** Expose `GET /api/games/[gameId]` Route Handler as the canonical JSON snapshot endpoint (shared with `05-infra-realtime-and-sync`), or keep initial/reconnect reads strictly in Server Components / Server Actions?
-9. **PGN export & rematches:** Include `GET /api/games/[gameId]/pgn` and rematch-creation action (linking `rematch_of_game_id`?) in Phase 1 or defer?
-10. **Carry-over from `01`–`03`:** Surface any still-open decisions from Specs `01`, `02`, and `03` that block RPC or action signatures (e.g., anonymous guests vs. registered accounts, stored vs. computed `pgn`, automatic vs. claimable repetition/50-move draws, timeout vs. insufficient mating material, clock start rule & lag grace buffer, invite token format).
+All 10 calibration questions have been resolved and approved:
+
+1. **Input validation library:** Lightweight zero-dependency TypeScript boundary validators (no `zod` added); validates player alias and any direct BFF/Server Action request payloads per constitution.
+2. **RPC execution boundary:** Option A — call privileged Postgres RPCs exclusively from server code using `SUPABASE_SECRET_KEY` (with `REVOKE EXECUTE` from `anon`/`authenticated`).
+3. **Authoritative move timestamp:** Use Postgres `clock_timestamp()` inside the RPC.
+4. **Idempotency key convention:** Client-generated UUIDv4 per user action (persisted across retries of the same move).
+5. **Conflict response payload:** Include the compact canonical snapshot (`fen`, `moveNumber`, `clockState`, `status`) on `STALE_TURN_VERSION` to save a round trip.
+6. **Rate-limit backing store:** Already set (`500`).
+7. **Abandonment sweep scheduling:** Supabase `pg_cron` calling the RPC directly inside Postgres.
+8. **Read/resync endpoint:** Expose `GET /api/games/[gameId]` Route Handler as the canonical JSON snapshot endpoint (shared with `05-infra-realtime-and-sync`).
+9. **PGN export & rematches:** Deferred to post-Wave-3 (aligned with `08-ui-game-hud-and-feedback`).
+10. **Carry-over from `01`–`03`:** Resolve against `01`/`02`/`03` contracts when Wave 2–3 plans run.
+
+**No pending open questions.**
 
 ---
 
 **File location:** `specs/active/04-infra-move-and-match-bff.md`  
-**Status:** `draft` — awaiting user review and sign-off on Calibration & Open Questions  
-**Next step:** User explicitly approves spec with empty `Open Questions` → invoke `plan` skill → moves spec to `approved` → plan skill writes `plan-*.md` → moves spec to `planned`.
+**Status:** `approved` — all calibration decisions signed off; ready for planning in Wave 3.

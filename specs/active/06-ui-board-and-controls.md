@@ -1,8 +1,18 @@
 ---
 slug: ui-board-and-controls
-status: approved
-created: 2025-12-30
-updated: 2025-12-30
+status: in-progress
+sub-status:
+  plan-01/T-01: done
+  plan-01/T-02: done
+  plan-01/T-03: done
+  plan-01/T-04: in-progress
+  plan-01/T-05: pending
+  plan-01/T-06: pending
+  plan-01/T-07: pending
+  plan-01/T-08: done
+  plan-01/T-09: pending
+  plan-01/T-10: pending
+updated: 2026-12-31
 ---
 
 # UI Board and Controls
@@ -13,19 +23,19 @@ Define a self-contained, accessible, responsive 8×8 chessboard UI component (`s
 ## Component & Interaction Diagrams
 ```mermaid
 flowchart TD
-    subgraph Board [ChessBoard Component]
+    subgraph Board ["ChessBoard Component"]
         direction TB
-        P[props: fen / snapshot, orientation, interactionMode, playerColor, lastMove, pendingMove, pieceRenderer?, showLegalHints?, showRoleBadges?, showCoordinates?] -->|passed down| C[ChessBoard]
-        C -->|logic via 01-logic-chess-core| L[Legal/Preview: getLegalMovesFromSquare, isPromotionMove, applyMove (optimistic)] 
-        L -->|onMoveAttempt callback| P[Parent / BFF / 04-infra-move-and-match-bff]
-        P -->|canonical snapshot / rejectionNotice| C
+        P["props: fen / snapshot, orientation, interactionMode, playerColor, lastMove, pendingMove, pieceRenderer?, showLegalHints?, showRoleBadges?, showCoordinates?"] -->|passed down| C["ChessBoard"]
+        C -->|logic via 01-logic-chess-core| L["Legal/Preview: getLegalMovesFromSquare, isPromotionMove, applyMove (optimistic)"]
+        L -->|onMoveAttempt callback| Parent["Parent / BFF / 04-infra-move-and-match-bff"]
+        Parent -->|canonical snapshot / rejectionNotice| C
         C -->|revert / rollback| C
+    end
 ```
 
 ```mermaid
 stateDiagram-v2
     [*] --> readonly_or_preview
-    stateDiagram-v2
     note right of readonly_or_preview: Board renders; highlights/check visible; input disabled
     readonly_or_preview --> idle: onSquareClick(own piece) / onPieceSelect
     idle --> piece_selected: onSquareClick(own piece)
@@ -37,7 +47,7 @@ stateDiagram-v2
     idle --> idle: timeout / game over
     awaiting_promotion --> idle: game over / rollback
     note right of awaiting_promotion: PromotionPicker shows q/r/b/n; keyboard nav; Escape cancel
-    state [*] --> idle
+    [*] --> idle
 ```
 
 ## Scope & Non-Goals

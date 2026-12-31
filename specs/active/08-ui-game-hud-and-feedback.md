@@ -1,6 +1,6 @@
 ---
 slug: 08-ui-game-hud-and-feedback
-status: draft
+status: approved
 created: 2026-12-30
 updated: 2026-12-30
 version: 0.1.0
@@ -18,23 +18,24 @@ Define the in-game client orchestrator and HUD components (`src/components/game-
 
 ```mermaid
 flowchart TD
-    subgraph App [Next.js 16 App Router]
+    subgraph App ["Next.js 16 App Router"]
         direction TB
-        SH[/games/[gameId] Shell] -->|Server Component| GO[Game‑Room Orchestrator (use client)]
-        GO -->|binds| SY[game-sync.ts (05)]
-        GO -->|calls| SA[BFF Server Actions (04)]
-        SY -->|server timestamps| CT[computeRemainingClock() (02)]
-        SY -->|move stream| ML[Move List (SAN)]
-        SY -->|captured material| MC[Captured Pieces Tray]
-        GO -->|pieceRenderer| CB[ChessBoard (06)]
-        GO -->|pieceRenderer| PP[Promotion Picker]
-        GO -->|pieceRenderer| CTy[Captured Pieces Tray]
+        SH["/games/[gameId] Shell"] -->|Server Component| GO["Game-Room Orchestrator (use client)"]
+        GO -->|binds| SY["game-sync.ts (05)"]
+        GO -->|calls| SA["BFF Server Actions (04)"]
+        SY -->|server timestamps| CT["computeRemainingClock() (02)"]
+        SY -->|move stream| ML["Move List (SAN)"]
+        SY -->|captured material| MC["Captured Pieces Tray"]
+        GO -->|pieceRenderer| CB["ChessBoard (06)"]
+        GO -->|pieceRenderer| PP["Promotion Picker"]
+        GO -->|pieceRenderer| CTy["Captured Pieces Tray"]
         CB -->|updates| GO
         PP -->|updates| GO
         CTy -->|updates| GO
-        GO -->|controls| MA[Match Actions (Resign, Abort, Draw, Flip, Rematch)]
-        GO -->|banners| BA[Turn/Check/Game‑Over Banners]
-        GO -->|status| CR[Connection/Resync Indicators]
+        GO -->|controls| MA["Match Actions (Resign, Abort, Draw, Flip, Rematch)"]
+        GO -->|banners| BA["Turn/Check/Game-Over Banners"]
+        GO -->|status| CR["Connection/Resync Indicators"]
+    end
 ```
 
 ### stateDiagram-v2: Game‑Room UI States
@@ -286,14 +287,14 @@ export function createMoveIdempotencyTracker(): {
 ### Match controls & lifecycle edge cases
 
 - **Abort**: Visible/enabled strictly when `canAbortGame()` (`02`) permits; hidden once past window or for spectators.
-- **Resign**: Guarded against accidental single tap (confirmation modal or inline two‑step—see Open Questions) and disabled while terminal/resyncing.
+- **Resign**: Guarded against accidental single tap via an accessible confirmation dialog (`Escape` cancels, focus returns to trigger) and disabled while terminal/resyncing.
 - **Draw offers**: Show pending offer banner with Accept / Decline strictly to the *opponent* (offerer sees “Draw offer sent” pending state); auto‑clear immediately when a move is played or offer is declined/ended; reject self‑accept safely.
 - **Board Flip**: Pure local UI preference toggling `orientation` without affecting seats or server state. Defaults to viewer’s seat color (`'w'` for spectators).
 
 ### Game‑over banner
 
 - Render tailored, non‑leaking headline and explanation for every `UnifiedTerminationReason` (`checkmate`, `stalemate`, `insufficient_material`, `threefold_repetition`, `fifty_move_rule`, `timeout`, `resignation`, `draw_agreement`, `aborted`, `abandonment`). `aborted` visually distinct from a win/loss/draw.
-- Include navigation back to `/` and optional Rematch / PGN export slots pending Open Questions.
+- Include navigation back to `/` (`Return to Lobby` + `New Game`); `Rematch` and `PGN export` are deferred until `04`.
 
 ### Presence & connection/resync states
 
@@ -357,19 +358,21 @@ Responsive layout geometry (mobile narrow stacked layout vs. tablet/desktop boar
 
 ## Calibration & Open Questions
 
-List crisp decision items requiring human sign‑off before marking `approved`:
+All 12 calibration questions have been resolved and approved:
 
-1. Low‑time clock precision – show tenths of a second (e.g., `0:09.4`) below `10s` or `20s`, or keep `MM:SS` everywhere (with `H:MM:SS` when ≥ 1 hour)?
-2. Timeout claim UX – automatically issue one server `claimTimeout` check when local display hits `00:00`, require a player‑clicked “Claim Time” button, or wait for the next move / sweep job?
-3. Resign / Abort confirmation pattern – accessible modal dialog vs. inline two‑step button (“Resign” → “Confirm?”)?
-4. Ply‑history review scope – ship interactive move‑scrubbing controls (`|<`, `<`, `>`, `>|` + clickable SAN plies) in Phase 1, or keep the Phase 1 move list read‑only and defer scrubbing?
-5. Post‑game actions – include “Rematch” CTA (requires `rematch_of_game_id` / action in `04`) and “Copy / Download PGN” in Phase 1, or restrict to “Return to Lobby” + “New Game”?
-6. Role‑badge toggle placement – place an in‑game “Show piece role badges” toggle inside the HUD options menu/strip in Phase 1 (passing `showRoleBadges` to `06` and ready for Phase 2 Pokémon readability), or expose it only in `11‑ui-piece-customization-page`?
-7. Clock tick interval & coarse announcements – refresh display via drift‑free `100ms`‑`250ms` timer (or `requestAnimationFrame` when sub‑10s), announcing only milestone warnings (e.g., `1:00`, `0:10`, expired) via `aria‑live`?
-8. Mobile HUD layout – compact horizontal bars + collapsible/tabbed drawer (Moves / Controls) below the board vs. vertical stacked cards?
-9. Ephemeral Broadcast pings – rely strictly on DB‑driven banners from `05‑infra-realtime-and‑sync`, or also show ephemeral UI pings (e.g., rematch requested toast)?
-10. Sound effects & haptics – defer move/capture/check/low‑time audio cues to a post‑Phase‑1 spec?
-11. Test tooling – confirm **Vitest + React Testing Library** (+ `axe-core` / `vitest‑axe`?) and **Playwright** two‑browser E2E tests (move sync, reconnect/resync, resign, draw, timeout, mobile/desktop viewports).
-12. Carry‑over from `01`–`07` – surface any still‑open decisions impacting the HUD (automatic vs. claimable threefold repetition / fifty‑move draws [determines whether a “Claim Draw” button exists], timeout vs. insufficient mating material wording, clock start rule & lag grace buffer, `profiles` display names, `GET /api/games/[gameId]` vs. Server Action resync transport, `pgn` storage/export, `rematch_of_game_id`, spectator Presence count, classic SVG piece license).
+1. **Low-time clock precision:** Show tenths (`0:09.4`) below `10s`; `MM:SS` otherwise (`H:MM:SS` when ≥ 1 hour).
+2. **Timeout claim UX:** Auto-issue one server `claimTimeout` check when local display hits `00:00` (verifying state only; no local win declaration).
+3. **Resign / Abort confirmation pattern:** Accessible confirmation dialog (`Escape` cancels, focus returns to trigger).
+4. **Ply-history review scope:** Interactive scrubbing (`|<`, `<`, `>`, `>|` + clickable SAN plies) in Wave 1.
+5. **Post-game actions:** `Return to Lobby` + `New Game` (`Rematch` & `PGN export` deferred until `04`).
+6. **Role-badge toggle placement:** Inside the HUD options menu (passes `showRoleBadges` to `06` and stays consistent with `11`).
+7. **Clock tick interval & coarse announcements:** Drift-free `100ms`–`250ms` display tick; `aria-live` only at milestones (`1:00`, `0:10`, expired).
+8. **Mobile HUD layout:** Compact horizontal player bars + tabbed/collapsible drawer (`Moves` / `Controls`) below the board.
+9. **Ephemeral Broadcast pings:** DB-driven banners from `05` only (no ephemeral toasts in Wave 1).
+10. **Sound effects & haptics:** Deferred to a post-Wave-1 spec.
+11. **Test tooling:** Vitest + React Testing Library (+ `vitest-axe`); Playwright E2E deferred until Wave 3 infra wiring.
+12. **Carry-over from `01`–`07`:** Stub behind typed mock HUD adapters for Wave 1; finalize real contracts when Waves 2–3 land.
+
+**No pending open questions.**
 
 ---

@@ -1,7 +1,7 @@
 ---
 slug: logic-chess-core
 plan-id: plan-01
-status: draft
+status: approved
 covers: [AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-8]
 supports: []
 depends-on: none

@@ -30,16 +30,16 @@ flowchart TD
     end
     subgraph AuthPath [Authenticated: Server Actions + Supabase Postgres]
         direction TB
-        AInput[Server Action<br/>savePieceSkinPreference(rawConfig)] -->|rate limit check| ARateLimit[rate limiter]
-        ARateLimit -->|auth via @supabase/ssr| AValidate[validateSkinConfig()<br/>from 09-logic-piece-skin-config]
+        AInput["Server Action<br/>savePieceSkinPreference(rawConfig)"] -->|rate limit check| ARateLimit["rate limiter"]
+        ARateLimit -->|auth via @supabase/ssr| AValidate["validateSkinConfig()<br/>from 09-logic-piece-skin-config"]
         AValidate -->|upsert row| ATable[user_piece_skin_preferences<br/>table with RLS]
         ATable -->|read-your-writes refresh| AUpdateTag[updateTag()]
         style AuthPath fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
     end
     subgraph AssetPath [Sprite Catalog + Asset Delivery]
         direction TB
-        Catalog[validated SpriteCatalog<br/>from 09-logic-piece-skin-config] -->|resolveSpriteAssetSrc(assetKey)| AssetURL[safe asset URL<br/>or null]
-        AssetURL -->|static path:<br/>public/assets/piece-skins/<key>.<ext>| CDN[static serving<br/>(Vercel CDN)]
+        Catalog["validated SpriteCatalog<br/>from 09-logic-piece-skin-config"] -->|"resolveSpriteAssetSrc(assetKey)"| AssetURL["safe asset URL<br/>or null"]
+        AssetURL -->|"static path: public/assets/piece-skins/"| CDN["static serving (Vercel CDN)"]
         AssetURL -->|remote origin:<br/>HTTPS allowlisted| NextImg[Next.js Image Optimization]
         AssetURL -->|fallback| ClassicSVG[classic SVG piece<br/>zero layout shift]
         style AssetPath fill:#bbdefb,stroke:#1565c0,stroke-width:2px
@@ -71,7 +71,7 @@ sequenceDiagram
     PG-->>SA: own row (if exists)
     alt server row exists
         SA-->>U: server preference (wins by default)
-    alt no server row
+    else no server row
         SA-->>U: local preference merged (per policy in Open Questions)
     end
 

@@ -13,16 +13,17 @@ Define a pure, deterministic, framework-agnostic TypeScript module under `src/do
 ## Boundary & Data-Flow Diagram
 ```mermaid
 flowchart TD
-    subdomain [src/domain/skins/]:::pure
-    direction TB
-    raw_config[Untrusted Raw Config<br/>(localStorage / DB via 10)] -->|JSON parse| sanitizer[Sanitize & Validate]
-    sanitizer -->|valid input| catalog[SpriteCatalog (validated manifest)]
-    catalog -->|resolved| descriptor[PieceVisualDescriptor]
+    subgraph pure ["src/domain/skins/"]
+        direction TB
+        raw_config["Untrusted Raw Config (localStorage / DB via 10)"] -->|JSON parse| sanitizer["Sanitize & Validate"]
+        sanitizer -->|valid input| catalog["SpriteCatalog (validated manifest)"]
+        catalog -->|resolved| descriptor["PieceVisualDescriptor"]
+    end
     descriptor -->|consumed by| 06-ui-board-and-controls
     descriptor -->|consumed by| 08-ui-game-hud-and-feedback
     descriptor -->|consumed by| 11-ui-piece-customization-page
     style pure fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
-    style raw_config fallout:#ffe8e8,stroke:#c62828,stroke-width:2px
+    style raw_config fill:#ffe8e8,stroke:#c62828,stroke-width:2px
     style catalog fill:#e3f2fd,stroke:#1565c0,stroke-width:2px
 ```
 

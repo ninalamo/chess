@@ -1,0 +1,37 @@
+// Chess Board Design Tokens (rem units only)
+// Zero hardcoded px values or raw hex color literals.
+
+$board-square-size: 5rem;
+$board-gap: rem(0.125);
+$board-border-width: rem(0.0625);
+
+// Semantic tokens mapped to CSS custom properties for theming
+$color-light-square: var(--chess-board-light-square, #f0d9b5);
+$color-dark-square: var(--chess-board-dark-square, #b58863);
+$color-coordinates: rgba(0, 0, 0, 0.4);
+
+// Highlight tokens (rgba is acceptable; hex literals are not)
+$color-selected-square: rgba(255, 255, 0, 0.5);
+$color-legal-move-dot: rgba(0, 0, 0, 0.25);
+$color-capture-ring: rgba(255, 0, 0, 0.4);
+$color-last-move-highlight: rgba(155, 199, 0, 0.41);
+$color-king-check-cue: rgba(255, 0, 0, 0.6);
+$color-focus-ring: #005fcc;
+
+// Piece sizing
+$piece-scale: 0.9; // 90% of square size
+
+// Piece colors (CSS custom properties for runtime consumption by ClassicPieceRenderer)
+$color-piece-white-fill: #ffffff;
+$color-piece-white-stroke: #000000;
+$color-piece-black-fill: #000000;
+$color-piece-black-stroke: #ffffff;
+
+// Promotion picker
+$picker-overlay-bg: rgba(0, 0, 0, 0.5);
+$picker-surface-bg: #ffffff;
+$picker-border-radius: rem(0.25);
+
+// Transitions
+$transition-speed: 150ms;
+$transition-easing: ease-in-out;

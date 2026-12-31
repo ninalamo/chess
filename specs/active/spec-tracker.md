@@ -2,79 +2,101 @@
 
 **Purpose:** Tracks all active specification files, their status, dependencies, and implementation order. This file is human-maintained and should be kept in sync with actual `specs/active/` files.
 
-## Active Specifications (in dependency order)
+> **Code location:** Application code lives in `chess-next-scaffold/` (Next.js App Router scaffold created by `00-bare-scaffold`). Run commands (`npm run dev`, `npm run build`, `npm run lint`, etc.) and place new app/component/domain files inside `chess-next-scaffold/`.
+>
+> **Ordering policy:** Rendered pages & UI game elements first (`06` → `07` → `08` → `11`) so chess pieces can be edited from the get-go, followed by game logic (`01` → `02` → `09`) and infrastructure/persistence wiring (`03` → `04` → `05` → `10`). Only already-implemented `00-bare-scaffold` stays in the baseline. Existing filenames (`00-…`–`11-…`) are kept unchanged to avoid breaking cross-references. Unmet logic/infra dependencies during the UI wave are satisfied with typed mock/stub adapters and wired to real implementations later.
 
-Foundational specs (must be approved before downstream specs):
+## Active Specifications (in UI-first execution order)
 
-1. **01-logic-chess-core** (`specs/active/01-logic-chess-core.md`)
-   - **Status:** planned
+Baseline (already implemented):
+
+1. **00-bare-scaffold** (`specs/active/00-bare-scaffold.md`)
+   - **Status:** implemented
    - **Depends On:** none
-   - **Unlocks:** 06-ui-board-and-controls, 08-ui-game-hud-and-feedback, 11-ui-piece-customization-page
+   - **Unlocks:** 01-logic-chess-core, 02-logic-clocks-and-outcome, 03-infra-auth-and-schema, 04-infra-move-and-match-bff, 05-infra-realtime-and-sync, 06-ui-board-and-controls, 07-ui-lobby-and-routing, 08-ui-game-hud-and-feedback, 09-logic-piece-skin-config, 10-infra-piece-skin-storage, 11-ui-piece-customization-page
+   - **Delivers:** Minimal Next.js project scaffold via `npx create-next-app@latest` with TypeScript and App Router; provides foundation for all 11 chess feature specifications
+
+Wave 1 — Rendered Pages & UI Game Elements First (using mock/stubbed adapters until wired):
+
+2. **06-ui-board-and-controls** (`specs/active/06-ui-board-and-controls.md`)
+   - **Status:** approved
+   - **Depends On:** UI-first with mocked board/move helpers; runtime wiring depends on 01-logic-chess-core
+   - **Unlocks:** 08-ui-game-hud-and-feedback, 11-ui-piece-customization-page
+
+3. **07-ui-lobby-and-routing** (`specs/active/07-ui-lobby-and-routing.md`)
+   - **Status:** approved
+   - **Depends On:** UI shell first (mocked auth/create/join); runtime wiring depends on 03-infra-auth-and-schema, 04-infra-move-and-match-bff
+   - **Unlocks:** 08-ui-game-hud-and-feedback, 11-ui-piece-customization-page
+
+4. **08-ui-game-hud-and-feedback** (`specs/active/08-ui-game-hud-and-feedback.md`)
+   - **Status:** approved
+   - **Depends On:** 06-ui-board-and-controls, 07-ui-lobby-and-routing (mocked clocks/sync/actions for UI-first); runtime wiring depends on 01-logic-chess-core, 02-logic-clocks-and-outcome, 04-infra-move-and-match-bff, 05-infra-realtime-and-sync
+   - **Unlocks:** 11-ui-piece-customization-page
+
+5. **11-ui-piece-customization-page** (`specs/active/11-ui-piece-customization-page.md`)
+   - **Status:** approved
+   - **Depends On:** 06-ui-board-and-controls, 07-ui-lobby-and-routing, 08-ui-game-hud-and-feedback (mocked sprite catalog & local preview storage for UI-first); runtime wiring depends on 09-logic-piece-skin-config, 10-infra-piece-skin-storage
+   - **Unlocks:** none (enables editing chess pieces immediately in the UI)
+
+Wave 2 — Game Logic & Skin Config:
+
+6. **01-logic-chess-core** (`specs/active/01-logic-chess-core.md`)
+   - **Status:** planned *(existing approved `plan-01-implementation.md`, tasks `T-01`–`T-07` still pending)*
+   - **Depends On:** none
+   - **Unlocks:** 02-logic-clocks-and-outcome, 09-logic-piece-skin-config, live rules wiring for 06-ui-board-and-controls and 08-ui-game-hud-and-feedback
    - **Calibration:** Vitest test framework, DomainResult<T> error reporting, single barrel module layout, chess@0.15.0 pinning, public type exports
 
-2. **02-logic-clocks-and-outcome** (`specs/active/02-logic-clocks-and-outcome.md`)
+7. **02-logic-clocks-and-outcome** (`specs/active/02-logic-clocks-and-outcome.md`)
    - **Status:** approved
    - **Depends On:** 01-logic-chess-core
-   - **Unlocks:** 04-infra-move-and-match-bff, 05-infra-realtime-and-sync
+   - **Unlocks:** 04-infra-move-and-match-bff, 05-infra-realtime-and-sync, live clock wiring for 08-ui-game-hud-and-feedback
 
-3. **03-infra-auth-and-schema** (`specs/active/03-infra-auth-and-schema.md`)
+8. **09-logic-piece-skin-config** (`specs/active/09-logic-piece-skin-config.md`)
+   - **Status:** approved
+   - **Depends On:** 01-logic-chess-core
+   - **Unlocks:** 10-infra-piece-skin-storage, live skin config validation for 11-ui-piece-customization-page
+
+Wave 3 — Infrastructure & Persistence Wiring:
+
+9. **03-infra-auth-and-schema** (`specs/active/03-infra-auth-and-schema.md`)
    - **Status:** approved
    - **Depends On:** none (standalone auth schema)
-   - **Unlocks:** 04-infra-move-and-match-bff
+   - **Unlocks:** 04-infra-move-and-match-bff, 05-infra-realtime-and-sync, live auth wiring for 07-ui-lobby-and-routing
 
-4. **04-infra-move-and-match-bff** (`specs/active/04-infra-move-and-match-bff.md`)
-   - **Status:** approved
-   - **Depends On:** 02-logic-clocks-and-outcome, 03-infra-auth-and-schema
-   - **Unlocks:** 05-infra-realtime-and-sync, 06-ui-board-and-controls, 08-ui-game-hud-and-feedback, 11-ui-piece-customization-page
+10. **04-infra-move-and-match-bff** (`specs/active/04-infra-move-and-match-bff.md`)
+    - **Status:** approved
+    - **Depends On:** 02-logic-clocks-and-outcome, 03-infra-auth-and-schema
+    - **Unlocks:** 05-infra-realtime-and-sync, live action wiring for 07-ui-lobby-and-routing and 08-ui-game-hud-and-feedback
 
-5. **05-infra-realtime-and-sync** (`specs/active/05-infra-realtime-and-sync.md`)
-   - **Status:** new
-   - **Depends On:** 03-infra-auth-and-schema, 04-infra-move-and-match-bff
-   - **Unlocks:** 08-ui-game-hud-and-feedback
+11. **05-infra-realtime-and-sync** (`specs/active/05-infra-realtime-and-sync.md`)
+    - **Status:** approved
+    - **Depends On:** 03-infra-auth-and-schema, 04-infra-move-and-match-bff
+    - **Unlocks:** live realtime wiring for 08-ui-game-hud-and-feedback
 
-Dependent/UI specs:
-
-6. **06-ui-board-and-controls** (`specs/active/06-ui-board-and-controls.md`)
-   - **Status:** approved
-   - **Depends On:** 01-logic-chess-core
-   - **Unlocks:** 08-ui-game-hud-and-feedback
-
-7. **07-ui-lobby-and-routing** (`specs/active/07-ui-lobby-and-routing.md`)
-   - **Status:** approved
-   - **Depends On:** 03-infra-auth-and-schema, 04-infra-move-and-match-bff
-   - **Unlocks:** 11-ui-piece-customization-page
-
-8. **08-ui-game-hud-and-feedback** (`specs/active/08-ui-game-hud-and-feedback.md`)
-   - **Status:** draft
-   - **Depends On:** 02-logic-clocks-and-outcome, 04-infra-move-and-match-bff, 05-infra-realtime-and-sync, 06-ui-board-and-controls, 07-ui-lobby-and-routing
-   - **Unlocks:** 11-ui-piece-customization-page
-
-9. **09-logic-piece-skin-config** (`specs/active/09-logic-piece-skin-config.md`)
-   - **Status:** approved
-   - **Depends On:** 01-logic-chess-core
-   - **Unlocks:** 10-infra-piece-skin-storage, 11-ui-piece-customization-page
-
-10. **10-infra-piece-skin-storage** (`specs/active/10-infra-piece-skin-storage.md`)
+12. **10-infra-piece-skin-storage** (`specs/active/10-infra-piece-skin-storage.md`)
     - **Status:** new
     - **Depends On:** 09-logic-piece-skin-config
-    - **Unlocks:** 11-ui-piece-customization-page
-
-11. **11-ui-piece-customization-page** (`specs/active/11-ui-piece-customization-page.md`)
-    - **Status:** draft
-    - **Depends On:** 06-ui-board-and-controls, 07-ui-lobby-and-routing, 08-ui-game-hud-and-feedback, 09-logic-piece-skin-config, 10-infra-piece-skin-storage
-    - **Unlocks:** none (final spec of the 11-spec roadmap)
+    - **Unlocks:** live persistence wiring for 11-ui-piece-customization-page
 
 ## Implementation Roadmap
 
-### Phase 1 - Core Multiplayer Loop (Specs 01-07)
-- **Goal:** Complete playable multiplayer chess with move submission, clocks, and HUD feedback
-- **Order:** 01 → 02 → 03 → 04 → 05 → 06 → 07
-- **Gate:** All specs must be `approved` before `plan` skill can run for any of them
+### Baseline (Delivered)
+- **Order:** `00` (implemented)
 
-### Phase 2 - Piece Skins / Customization (Specs 08-11)
-- **Goal:** End-to-end piece skin customization with guest/ authenticated persistence
-- **Order:** 08 → 09 → 10 → 11
-- **Gate:** 08 must be `approved` before 09 can be planned; 09 must be `approved` before 10 can be planned; 10 must be `approved` before 11 can be planned
+### Wave 1 - Rendered Pages & UI Game Elements First
+- **Goal:** Ship all rendered pages, interactive board, HUD, and `/customize` piece editor immediately using typed mock/stub adapters
+- **Order:** `06` → `07` → `08` → `11`
+- **Gate:** Each spec must be `approved` before its `plan` skill runs; UI-first plans declare explicit mock/stub boundaries for unmet `01`–`05`, `09`, `10` dependencies
+
+### Wave 2 - Game Logic & Skin Config
+- **Goal:** Implement pure chess rules (`01` — plan already approved, ready when Wave 1 finishes), clock/outcome logic, and piece skin configuration/validation modules
+- **Order:** `01` → `02` → `09`
+- **Gate:** `02` and `09` depend on `01-logic-chess-core`
+
+### Wave 3 - Infrastructure & Persistence Wiring
+- **Goal:** Replace UI mocks with server-authoritative auth/schema, BFF mutations, realtime sync, and piece-skin persistence
+- **Order:** `03` → `04` → `05` → `10`
+- **Gate:** Each spec must be `approved` before its `plan` skill runs
 
 ## Status Transition Rules
 
@@ -87,8 +109,22 @@ Dependent/UI specs:
 | `in-progress` | `implemented` | All task slices `done` |
 | `implemented` | `verified` | `verify` confirms all `AC-*` pass with evidence |
 
+## Tracked Open Gaps (Deferred Until Needed)
+
+| Spec / Area | Gap | Deferred Until |
+| :--- | :--- | :--- |
+| `10-infra-piece-skin-storage` | 11 open calibration questions (`status: new`) | Wave 3 implementation / re-planning |
+| `06-ui-board-and-controls` | Implementation plan not yet created (`status: approved`) | Wave 1 planning |
+| `07-ui-lobby-and-routing` | Implementation plan not yet created (`status: approved`) | Wave 1 planning |
+| `08-ui-game-hud-and-feedback` | Implementation plan not yet created (`status: approved`) | Wave 1 planning |
+| `11-ui-piece-customization-page` | Implementation plan not yet created (`status: approved`) | Wave 1 planning |
+| `01-logic-chess-core` | Tasks `T-01`–`T-07` in `plan-01-implementation.md` still `pending` | Wave 2 implementation |
+| `02-logic-clocks-and-outcome`, `09-logic-piece-skin-config` | Implementation plans not yet created (`status: approved`) | Wave 2 planning |
+| `03-infra-auth-and-schema`, `04-infra-move-and-match-bff`, `05-infra-realtime-and-sync` | Implementation plans not yet created (`status: approved`) | Wave 3 planning |
+
 ## Notes
 - This tracker is **informational only** - the constitution.md is the authoritative gate source.
-- When a spec status changes, update both this file and the `specs/active/<slug>/spec.md` frontmatter.
+- When a spec status changes, update both this file and the `specs/active/<slug>.md` frontmatter.
 - If a spec's `Depends On` changes, re-evaluate the entire implementation roadmap.
 - Missing from `specs/active/` = outside SDD scope per constitution.
+- Statuses synced with spec frontmatter (`04-infra-move-and-match-bff`: `draft`; `05-infra-realtime-and-sync`: `approved`).

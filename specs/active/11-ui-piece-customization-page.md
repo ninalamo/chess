@@ -1,6 +1,6 @@
 ---
 slug: 11-ui-piece-customization-page
-status: draft
+status: approved
 created: 2026-12-30
 updated: 2026-12-30
 version: 0.1.0
@@ -18,20 +18,21 @@ Define the `/customize` App Router configuration page (linked directly from `/` 
 
 ```mermaid
 flowchart TD
-    subgraph App [Next.js 16 App Router]
+    subgraph App ["Next.js 16 App Router"]
         direction TB
-        LO[/ Layout Root] -->|shared navigation| NH[Nav Header]
-        NH -->|CTAs| CT[Create Game]
-        NH -->|CTAs| JG[Join Game]
-        NH -->|CTAs| CP[Customize Pieces]
-        CP -->|reserved slot| CW[/customize]
-        CW -->|Server Component| SH[Shell: auth session + initial saved pref]
-        SH -->|hydrate config| PR[PieceRenderer Adapter]
-        PR -->|feed| CB[ChessBoard (06) interactionMode="preview"]
-        PR -->|feed| CPT[CapturedPiecesTray (08)]
+        LO["/ Layout Root"] -->|shared navigation| NH["Nav Header"]
+        NH -->|CTAs| CT["Create Game"]
+        NH -->|CTAs| JG["Join Game"]
+        NH -->|CTAs| CP["Customize Pieces"]
+        CP -->|reserved slot| CW["/customize"]
+        CW -->|Server Component| SH["Shell: auth session + initial saved pref"]
+        SH -->|hydrate config| PR["PieceRenderer Adapter"]
+        PR -->|feed| CB["ChessBoard (06) interactionMode='preview'"]
+        PR -->|feed| CPT["CapturedPiecesTray (08)"]
         CB -->|preview updates| SH
         CPT -->|preview updates| SH
         SH -->|return/create/join| LO
+    end
 ```
 
 ### stateDiagram-v2: `/customize` Editor Lifecycle
@@ -66,7 +67,7 @@ stateDiagram-v2
 - **Live mini-board preview:** Mounts `06-ui-board-and-controls`'s `ChessBoard` in `interactionMode="preview"` using `PREVIEW_SHOWCASE_FEN` (zero move emissions, zero turn errors); updates instantly when picking a sprite, toggling `showRoleBadges`, or flipping preview orientation (`White` / `Black`); optionally previews a compact promotion row (`q`, `r`, `b`, `n`) and captured-piece sample strip so players verify readability in every in-game surface before playing.
 - **White vs. Black team differentiation styling:** Distinct non-color-only visual differentiation (base ring/pedestal border style, outline/shape cue) plus accessible `aria-label` from `resolvePieceVisual()` such as `"White Pawn — Pikachu"` / `"Black Pawn — Pikachu"`.
 - **`showRoleBadges` corner glyph overlay & toggle:** Classic role-badge glyphs displayed in corner when enabled; consistent between config default and explicit HUD override.
-- **Save / Apply, per-slot Reset, Reset All to Classic, and return/create/join CTAs:** Save persists via `10`'s Server Actions; Reset All requires user confirmation choice recorded in Open Questions.
+- **Save / Apply, per-slot Reset, Reset All to Classic, and return/create/join CTAs:** Save persists via `10`'s Server Actions (with guest `localStorage` fallback during UI-first development); Reset All uses an accessible confirmation dialog.
 - **Storage warning & error feedback (`aria-live="polite"`)** : Guest `QuotaExceededError`, blocked storage, Server Action errors announced politely.
 - **Active-match wiring contract for `/games/[gameId]`:** Passes resolved `pieceRenderer` and `showRoleBadges` into `GameRoomClientProps` (`08`) -> `ChessBoard` (`06`), promotion picker, and `CapturedPiecesTray`.
 - **SCSS layout/token contract:** Responsive layout geometry, semantic tokens reused from `07`.
@@ -115,7 +116,7 @@ Use **`rem` units** and shared **SCSS variables/mixins** from `07-ui-lobby-and-r
 
 ### Strict TypeScript & Dependency Restraint (Articles VI.3, VI.5)
 
-`strict: true`, zero `any`, zero silenced lint/TS rules, zero new runtime packages unless approved in Open Questions.
+`strict: true`, zero `any`, zero silenced lint/TS rules, zero new runtime packages.
 
 ## Route, Adapter & Component Contracts
 
@@ -164,7 +165,7 @@ Activate the reserved `"Customize Pieces"` CTA/link pointing to `/customize` alo
   - When `sanitizeSkinConfig()` emits warnings (e.g., a previously saved Pokémon ID was removed from the catalog), show a clear dismissible notice naming the affected role(s) reset to Classic without blocking customization or play.
   - When `localStorage` is blocked or throws `QuotaExceededError`, display a non-blocking warning and keep the editor responsive without crashing.
 - **Active-match handoff:** Entering `/games/[gameId]` renders the user's active configuration across the chessboard, pawn promotion picker, and captured-piece trays (with `aria-label` reflecting `"White Pawn — Pikachu"`). If a custom image fails to load mid-game, only that failed sprite degrades cleanly to the classic SVG without interrupting moves or clocks.
-- **Reset All guard:** Confirm or guard destructive `"Reset All to Classic"` (e.g., accessible confirmation or instant undo toast—record choice in Open Questions).
+- **Reset All guard:** Guard destructive `"Reset All to Classic"` with an accessible confirmation dialog (`Escape` cancels, focus returns to trigger).
 - **Mobile & narrow viewport usability:** Controls, sprite picker, and live preview stay reachable without horizontal overflow or tiny tap targets.
 
 ## SCSS Layout & Visual State Contract
@@ -182,7 +183,7 @@ Responsive layout geometry (desktop side-by-side editor + sticky live preview vs
 ## Acceptance Criteria
 
 1. `/` displays active `"Customize Pieces"` entry reachable before creating/joining a game or signing in.
-2. `/customize` works cleanly for both guests (`localStorage`) and authenticated users (Supabase Server Actions) with zero SSR hydration mismatch and zero per-user data inside `'use cache'`;.
+2. `/customize` works cleanly for both guests (`localStorage`) and authenticated users (Supabase Server Actions) with zero SSR hydration mismatch and zero per-user data inside `'use cache'`.
 3. Replacing `p -> pikachu` and `b -> psyduck` updates the live `ChessBoard` preview (`interactionMode="preview"`), role strip, and active `/games/[gameId]` board + promotion picker + captured-piece trays while leaving `chess.js` legality, FEN, PGN, `moves`, and Realtime payloads completely untouched.
 4. Broken sprite `<img>` falls back cleanly to classic SVG with no blank squares or error loop.
 5. White vs. Black team cues use contrast + non-color-only framing and `aria-label` includes role + sprite name.
@@ -218,6 +219,9 @@ Responsive layout geometry (desktop side-by-side editor + sticky live preview vs
 
 ## Calibration & Open Questions
 
-All 12 calibration questions have been resolved per user sign‑off (answers recorded above). No pending open questions.
+All calibration questions have been resolved and approved:
+- **Reset All guard:** Accessible confirmation dialog (`Escape` cancels, focus returns to trigger).
+- **New runtime packages:** None added.
+- **No pending open questions.**
 
 ---
