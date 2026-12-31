@@ -128,7 +128,7 @@ flowchart TD
 - **Verify:** axe-core passes, keyboard navigation.
 
 ### T-08: Implement mock logic chess core stub
-- **Status:** pending
+- **Status:** done
 - **Covers:** AC‑2
 - **Files:** `src/__mocks__/logic-chess-core.ts`
 - **Change:** Expose public API (`getLegalMovesFromSquare`, `isPromotionMove`, `applyMove`) with deterministic responses.
