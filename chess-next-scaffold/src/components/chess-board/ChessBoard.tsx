@@ -90,6 +90,13 @@ export function ChessBoard({ fen, orientation, interactionMode = 'interactive', 
   const [rollbackFlashActive, setRollbackFlashActive] = useState(false);
   const pendingMoveRef = useRef<{ from: string; to: string } | null>(null);
 
+  // --- Accessibility announcer (T-07) ---
+  const [announcementText, setAnnouncementText] = useState<string | null>(null);
+
+  /** Announce a message via aria-live polite region. */
+  function announce(message: string): void {
+    setAnnouncementText(message);
+  }
   /** Handles square click for selection and move targeting. */
   function handleSquareClick(square: string): void {
     if (interactionMode !== 'interactive') return;
@@ -329,6 +336,96 @@ export function ChessBoard({ fen, orientation, interactionMode = 'interactive', 
     };
   }, [isDragging, handlePointerMove]);
 
+  // --- Keyboard arrow navigation (T-07) ---
+
+  /** Get the grid coords for a square name. */
+  function getSquareGridIndex(square: string): { row: number; col: number } | null {
+    const file = square.slice(0, 1);
+    const rank = parseInt(square.slice(1), 10);
+    return {
+      col: file.charCodeAt(0) - 'a'.charCodeAt(0),
+      row: 8 - rank,
+    };
+  }
+
+  /** Handle keyboard events on the grid container. */
+  const handleGridKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLDivElement>) => {
+      if (!selectedSquare || interactionMode !== 'interactive') return;
+
+      const currentCoords = getSquareGridIndex(selectedSquare);
+      if (!currentCoords) return;
+
+      let nextRow = currentCoords.row;
+      let nextCol = currentCoords.col;
+
+      switch (e.key) {
+        case 'ArrowUp':
+          nextRow -= 1;
+          break;
+        case 'ArrowDown':
+          nextRow += 1;
+          break;
+        case 'ArrowLeft':
+          nextCol -= 1;
+          break;
+        case 'ArrowRight':
+          nextCol += 1;
+          break;
+        case 'Enter':
+        case ' ': {
+          e.preventDefault();
+          const activeEl = document.activeElement as HTMLElement | null;
+          if (activeEl?.hasAttribute('data-square')) {
+            const activeSquare = activeEl.dataset.square;
+            if (activeSquare) {
+              handleSquareClick(activeSquare);
+            }
+          }
+          return;
+        }
+        case 'Escape':
+          setSelectedSquare(null);
+          setLegalMoves(new Set());
+          announce('Selection cleared');
+          return;
+        default:
+          return;
+      }
+
+      e.preventDefault();
+
+      // Clamp within board boundaries
+      if (nextRow < 0 || nextRow > 7 || nextCol < 0 || nextCol > 7) return;
+
+      const files = orientation === 'w' ? FILES : [...FILES].reverse();
+      const newRank = 8 - nextRow;
+      const newFile = files[nextCol];
+      const nextSquare = `${newFile}${newRank}`;
+
+      setSelectedSquare(nextSquare);
+      const moves = getLegalMovesFromSquare(nextSquare);
+      setLegalMoves(new Set(moves.map((m: { to: string }) => m.to)));
+
+      // Announce the square
+      const piece = pieceMap[nextSquare];
+      if (piece) {
+        announce(`${nextSquare}: ${isWhitePiece(piece) ? 'White' : 'Black'} ${getPieceRole(piece).toLowerCase()}`);
+      } else {
+        announce(`${nextSquare}: empty`);
+      }
+    },
+    [selectedSquare, interactionMode, orientation, pieceMap, handleSquareClick, announce],
+  );
+
+  /** Map a piece character to its role name. */
+  function getPieceRole(piece: string): string {
+    const roles: Record<string, string> = {
+      K: 'King', Q: 'Queen', R: 'Rook', B: 'Bishop', N: 'Knight', P: 'Pawn',
+    };
+    return roles[piece.toUpperCase()] || 'Unknown';
+  }
+
   return (
     <div
       className="chess-board"
@@ -352,7 +449,11 @@ export function ChessBoard({ fen, orientation, interactionMode = 'interactive', 
       </div>
 
       {/* Board grid */}
-      <div className="chess-board__grid" style={{ '--square-size': 'var(--chess-board-square-size, 5rem)' } as React.CSSProperties}>
+      <div
+        className="chess-board__grid"
+        style={{ '--square-size': 'var(--chess-board-square-size, 5rem)' } as React.CSSProperties}
+        onKeyDown={handleGridKeyDown}
+      >
         {squares.map(({ file, rank }) => {
           const isLight = (FILES.indexOf(file) + parseInt(rank)) % 2 === 0;
           const squareName = `${file}${rank}`;
@@ -367,12 +468,25 @@ export function ChessBoard({ fen, orientation, interactionMode = 'interactive', 
             ? ' chess-board__square--rollback-flash'
             : '';
 
+          // T-07: enhanced aria-label with piece type, color, check status
+          const cellPiece = pieceMap[squareName];
+          const cellRole = cellPiece ? getPieceRole(cellPiece) : '';
+          const cellColor = cellPiece && isWhitePiece(cellPiece) ? 'white' : 'black';
+          const isKingInCheck = lastMove && (lastMove.from === squareName || lastMove.to === squareName);
+
+          const ariaLabelParts = [squareName];
+          if (cellRole) ariaLabelParts.push(`${cellColor} ${cellRole}`);
+          if (selected) ariaLabelParts.push('selected');
+          if (legalTarget && !cellPiece) ariaLabelParts.push('empty legal move target');
+          if (legalTarget && cellPiece) ariaLabelParts.push('legal capture target');
+          if (isKingInCheck) ariaLabelParts.push('king in check');
+
           return (
             <div
               key={squareName}
-              className={`chess-board__square ${bgClass}${selected ? ' chess-board__square--selected' : ''}${legalTarget ? ' chess-board__square--legal-target' : ''}${isDragOrigin ? ' chess-board__square--drag-origin' : ''}${rollbackFlashClass}`}
+              className={`chess-board__square ${bgClass}${selected ? ' chess-board__square--selected' : ''}${legalTarget && !cellPiece ? ' chess-board__square--legal-target' : ''}${isDragOrigin ? ' chess-board__square--drag-origin' : ''}${rollbackFlashClass}`}
               role="gridcell"
-              aria-label={`${file}${rank}${selected ? ', selected' : ''}${legalTarget ? ', legal move target' : ''}`}
+              aria-label={ariaLabelParts.join(', ')}
               tabIndex={interactionMode === 'interactive' ? 0 : undefined}
               data-square={squareName}
               onClick={() => handleSquareClick(squareName)}
@@ -414,6 +528,11 @@ export function ChessBoard({ fen, orientation, interactionMode = 'interactive', 
             {label}
           </div>
         ))}
+      </div>
+
+      {/* T-07: screen-reader announcements */}
+      <div className="chess-board__sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {announcementText ?? ''}
       </div>
 
       {/* Drag ghost — only visible when threshold exceeded */}

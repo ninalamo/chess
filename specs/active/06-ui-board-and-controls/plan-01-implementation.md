@@ -121,7 +121,7 @@ flowchart TD
 - **Verify:** Unit tests simulate parent rejection.
 
 ### T-07: Implement ARIA labels and accessibility features
-- **Status:** pending
+- **Status:** done
 - **Covers:** AC‑8
 - **Files:** `ChessBoard.tsx`
 - **Change:** Add aria-label per square, aria-live announcements, focus ring.
