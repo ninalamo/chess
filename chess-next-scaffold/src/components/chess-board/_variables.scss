@@ -21,6 +21,12 @@ $color-focus-ring: #005fcc;
 // Piece sizing
 $piece-scale: 0.9; // 90% of square size
 
+// Piece colors (CSS custom properties for runtime consumption by ClassicPieceRenderer)
+$color-piece-white-fill: #ffffff;
+$color-piece-white-stroke: #000000;
+$color-piece-black-fill: #000000;
+$color-piece-black-stroke: #ffffff;
+
 // Promotion picker
 $picker-overlay-bg: rgba(0, 0, 0, 0.5);
 $picker-surface-bg: #ffffff;

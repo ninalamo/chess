@@ -11,6 +11,31 @@ import { renderPiece } from './PieceRenderer';
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 const RANKS = ['8', '7', '6', '5', '4', '3', '2', '1'];
 
+/** Parses a FEN string into a map of square → piece (e.g., { e4: 'P' }). */
+function fenToPieceMap(fen: string): Record<string, string> {
+  const [fenBoard] = fen.split(' ');
+  const map: Record<string, string> = {};
+  let rankIdx = 0;
+  let fileIdx = 0;
+
+  for (const ch of fenBoard) {
+    if (ch === '/') continue;
+    if (ch >= '1' && ch <= '8') {
+      fileIdx += Number(ch);
+      continue;
+    }
+    const square = `${FILES[fileIdx]}${RANKS[rankIdx]}`;
+    map[square] = ch;
+    fileIdx++;
+    if (fileIdx === 8) {
+      rankIdx++;
+      fileIdx = 0;
+    }
+  }
+
+  return map;
+}
+
 function getOrderedSquares(orientation: BoardOrientation): { file: string; rank: string }[] {
   const files: string[] = orientation === 'w' ? [...FILES] : [...FILES].reverse();
   const ranks: string[] = orientation === 'w' ? [...RANKS] : [...RANKS].reverse();
@@ -31,13 +56,18 @@ export function ChessBoard({ fen, orientation, interactionMode = 'interactive', 
   const squares = getOrderedSquares(orientation);
   const fileLabels = getFileLabels(orientation);
   const rankLabels = getRankLabels(orientation);
+  const pieceMap = fen ? fenToPieceMap(fen) : {};
 
   return (
     <div
       className="chess-board"
       role="grid"
       aria-label={ariaLabel || 'Chess board'}
-      style={{ '--board-square-size': 'var(--chess-board-square-size, 5rem)' } as React.CSSProperties}
+      style={{
+        '--board-square-size': 'var(--chess-board-square-size, 5rem)',
+        '--chess-piece-fill': 'var(--chess-piece-fill, #ffffff)',
+        '--chess-piece-stroke': 'var(--chess-piece-stroke, #000000)',
+      } as React.CSSProperties}
     >
       {/* Rank labels (left column) */}
       <div className="chess-board__rank-labels">
@@ -64,8 +94,12 @@ export function ChessBoard({ fen, orientation, interactionMode = 'interactive', 
               tabIndex={interactionMode === 'interactive' ? 0 : undefined}
               data-square={squareName}
             >
-              {/* Placeholder for piece rendering — T-02 will populate this */}
-              <div className="chess-board__piece-slot" />
+              {/* Piece rendering — T-02 */}
+              {pieceMap[squareName] ? (
+                <div className="chess-board__piece-slot">
+                  {renderPiece({ piece: pieceMap[squareName], square: squareName, isSelected: false, isDragging: false, showRoleBadge: false })}
+                </div>
+              ) : null}
             </div>
           );
         })}

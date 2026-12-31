@@ -1,7 +1,7 @@
 ---
 slug: ui-board-and-controls
 plan-id: plan-01
-status: draft
+status: approved
 covers: [AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-8, AC-9, AC-10]
 supports: []
 depends-on: none
@@ -86,7 +86,7 @@ flowchart TD
 - **Verify:** Run `cd chess-next-scaffold && npx tsc --noEmit` (exit 0, zero errors) and confirm `src/components/chess-board/ChessBoard.tsx` and `_variables.scss` exist with exported grid/render logic for the 8×8 chess board.
 
 ### T-02: Implement piece rendering with classic SVG fallback
-- **Status:** pending
+- **Status:** done
 - **Covers:** AC‑1, AC‑7
 - **Files:** `ClassicPieceRenderer.tsx`, `PieceRenderer.tsx`
 - **Change:** Provide inline SVG components for each piece; `pieceRenderer` prop uses default if null; ensure 90% square usage.
