@@ -1,10 +1,10 @@
 ---
 scope: standalone
 status: approved
-version: 1.5.0
+version: 1.6.0
 spec-root: specs/active
 created: 2026-12-30
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 
 # Constitution: Multiplayer Chess Repository
@@ -14,7 +14,26 @@ updated: 2026-12-30
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `multiplayer-chess` | `chess-next-scaffold/` | `.\.git` | `Next.js App Router (TypeScript)` | `master` | `standalone` | `specs/active` | `manual` |
 
-- **Code location:** Application code lives in `chess-next-scaffold/` (created by `00-bare-scaffold`). Run commands (`npm run dev`, `npm run build`, `npm run lint`, etc.) and place new app/component/domain files inside `chess-next-scaffold/`.
+- **Code location:** Application code lives in `chess-next-scaffold/` (created by `00-bare-scaffold`), kept to the standard `create-next-app` layout enforced in `chess-next-scaffold/AGENTS.md`. Run commands (`npm run dev`, `npm run build`, `npm run lint`, etc.) and place new app/component/domain files inside `chess-next-scaffold/`. New app/UI/domain files MUST go under `chess-next-scaffold/src/app/**`; static assets go under `chess-next-scaffold/public/`; config (`next.config.ts`, `tsconfig.json`, `eslint.config.mjs`, `package.json`, `.gitignore`, `.env.local`) stays at the scaffold root.
+
+```
+chess-next-scaffold/   (enforced create-next-app / App Router + src/ layout)
+├── public/                 # Static assets served from the root URL (/)
+│   ├── next.svg
+│   └── vercel.svg
+├── src/                    # Source directory (srcDir: true in next.config.ts)
+│   └── app/                # App Router (file-system based routing)
+│       ├── layout.tsx      # Root layout (required, wraps all pages)
+│       ├── page.tsx        # Home page UI (/)
+│       ├── globals.css     # Global styles (Tailwind CSS)
+│       └── favicon.ico     # App favicon
+├── next.config.ts          # Next.js config (srcDir: true, Tailwind turbopack)
+├── tsconfig.json           # TS config (paths: @/* -> ./*)
+├── package.json            # Deps and scripts (dev, build, start)
+├── eslint.config.mjs       # ESLint config
+├── .env.local              # Local env vars (gitignored) — never commit secrets
+└── .gitignore              # Git ignore rules
+```
 
 ### Spec File Placement & Ordering
 - All specification files **MUST** reside under `specs/active/<slug>.md` (where `<slug>` is the kebab-case identifier for the feature/area).
@@ -74,5 +93,5 @@ updated: 2026-12-30
 
 ## Open Decisions
 
-- <tech-stack>: Determine actual tech stack (Next.js version, Supabase features, chess.js integration points) - currently unknown; needs discovery before spec drafting
-- <test-framework>: Select and configure test runner/jest/vitest setup for domain and integration tests
+- **<tech-stack>: RESOLVED — `1.6.0`.** Stack is pinned by the enforced scaffold (`chess-next-scaffold/AGENTS.md` + `next.config.ts` `srcDir: true`) and Section 2 guardrails: **Next.js 16 App Router (TypeScript)**, **Tailwind CSS v4**, **Supabase** (`@supabase/ssr`, `@supabase/supabase-js`), **chess.js**. `@/*` → scaffold root (`tsconfig.json`). Supabase features and chess.js integration points are defined per-spec (see `03-infra-auth-and-schema`, `04-infra-move-and-match-bff`, `01-logic-chess-core`) — no discovery needed before spec drafting.
+- `<test-framework>`: Select and configure test runner/jest/vitest setup for domain and integration tests

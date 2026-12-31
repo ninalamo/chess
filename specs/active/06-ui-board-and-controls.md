@@ -1,8 +1,18 @@
 ---
 slug: ui-board-and-controls
-status: approved
-created: 2025-12-30
-updated: 2025-12-30
+status: in-progress
+sub-status:
+  plan-01/T-01: done
+  plan-01/T-02: pending
+  plan-01/T-03: pending
+  plan-01/T-04: pending
+  plan-01/T-05: pending
+  plan-01/T-06: pending
+  plan-01/T-07: pending
+  plan-01/T-08: pending
+  plan-01/T-09: pending
+  plan-01/T-10: pending
+updated: 2026-12-31
 ---
 
 # UI Board and Controls

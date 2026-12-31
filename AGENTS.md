@@ -18,6 +18,6 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## Code Location
 
-- Application code lives in `chess-next-scaffold/` (Next.js App Router scaffold created by `00-bare-scaffold`).
-- Run commands (`npm run dev`, `npm run build`, `npm run lint`, etc.) and place new app/component/domain files inside `chess-next-scaffold/`.
+- Application code lives in `chess-next-scaffold/` (Next.js App Router scaffold created by `00-bare-scaffold`), kept to the standard `create-next-app` layout enforced in `chess-next-scaffold/AGENTS.md`.
+- Run commands (`npm run dev`, `npm run build`, `npm run lint`, etc.) inside `chess-next-scaffold/`. New app/component/domain files go under `chess-next-scaffold/src/app/**`; static assets go under `chess-next-scaffold/public/`; config stays at the scaffold root.
 - See `constitution.md` and `specs/active/spec-tracker.md` for governing rules and the UI-first spec roadmap.

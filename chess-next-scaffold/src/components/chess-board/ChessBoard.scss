@@ -1,0 +1,62 @@
+@use 'variables' as *;
+
+.chess-board {
+  display: flex;
+  align-items: stretch;
+  gap: rem(0.25);
+}
+
+.chess-board__rank-labels,
+.chess-board__file-labels {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  color: $color-coordinates;
+  font-size: rem(0.75);
+  font-weight: 600;
+}
+
+.chess-board__rank-labels {
+  width: rem(1);
+}
+
+.chess-board__file-labels {
+  height: var(--board-square-size, 5rem);
+}
+
+.chess-board__grid {
+  display: grid;
+  grid-template-columns: repeat(8, var(--square-size, 5rem));
+  grid-template-rows: repeat(8, var(--square-size, 5rem));
+  gap: $board-gap;
+  border: $board-border-width solid $color-coordinates;
+  aspect-ratio: 1 / 1;
+}
+
+.chess-board__square {
+  width: var(--square-size, 5rem);
+  height: var(--square-size, 5rem);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: rem(0.125) solid $color-focus-ring;
+    outline-offset: calc(-1 * $board-border-width);
+  }
+}
+
+.chess-board__square--light {
+  background-color: $color-light-square;
+}
+
+.chess-board__square--dark {
+  background-color: $color-dark-square;
+}
+
+.chess-board__piece-slot {
+  width: 90%;
+  height: 90%;
+}

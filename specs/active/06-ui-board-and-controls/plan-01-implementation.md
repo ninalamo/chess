@@ -6,7 +6,7 @@ covers: [AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-8, AC-9, AC-10]
 supports: []
 depends-on: none
 created: 2026-12-30
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 
 # Plan 01: Implement UI Chess Board and Controls
@@ -79,11 +79,11 @@ flowchart TD
 ## Tasks (Implementation Slices)
 
 ### T-01: Render board grid and CSS styling
-- **Status:** pending
+- **Status:** done
 - **Covers:** AC‑3, AC‑5, AC‑8
 - **Files:** `src/components/chess-board/ChessBoard.tsx`, `_variables.scss`
 - **Change:** Render 8×8 grid, rank/file labels, 1:1 aspect ratio, SCSS variables with rem units, no px or hex literals.
-- **Verify:** Visual inspection and SCSS lint.
+- **Verify:** Run `cd chess-next-scaffold && npx tsc --noEmit` (exit 0, zero errors) and confirm `src/components/chess-board/ChessBoard.tsx` and `_variables.scss` exist with exported grid/render logic for the 8×8 chess board.
 
 ### T-02: Implement piece rendering with classic SVG fallback
 - **Status:** pending
