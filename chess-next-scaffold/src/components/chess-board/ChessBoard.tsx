@@ -1,10 +1,11 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import './_variables.scss';
 import './ChessBoard.scss';
 import type { BoardOrientation, ChessBoardProps } from './types';
 import { renderPiece } from './PieceRenderer';
+import { getLegalMovesFromSquare } from '../../__mocks__/logic-chess-core';
 
 // --- Helpers ---
 
@@ -50,6 +51,11 @@ function getRankLabels(orientation: BoardOrientation): string[] {
   return orientation === 'w' ? [...RANKS] : [...RANKS].reverse();
 }
 
+/** Checks if a piece is white (uppercase). */
+function isWhitePiece(piece: string): boolean {
+  return piece === piece.toUpperCase();
+}
+
 // --- Component ---
 
 export function ChessBoard({ fen, orientation, interactionMode = 'interactive', ariaLabel }: ChessBoardProps) {
@@ -57,6 +63,56 @@ export function ChessBoard({ fen, orientation, interactionMode = 'interactive', 
   const fileLabels = getFileLabels(orientation);
   const rankLabels = getRankLabels(orientation);
   const pieceMap = fen ? fenToPieceMap(fen) : {};
+
+  // Interaction state (T-03)
+  const [selectedSquare, setSelectedSquare] = useState<string | null>(null);
+  const [legalMoves, setLegalMoves] = useState<Set<string>>(new Set());
+
+  /** Handles square click for selection and move targeting. */
+  function handleSquareClick(square: string): void {
+    if (interactionMode !== 'interactive') return;
+
+    // If clicking the same square, clear selection
+    if (selectedSquare === square) {
+      setSelectedSquare(null);
+      setLegalMoves(new Set());
+      return;
+    }
+
+    const clickedPiece = pieceMap[square];
+
+    // If we have a selected piece and click a legal target, emit move attempt
+    if (selectedSquare && legalMoves.has(square)) {
+      // Move attempted — clear selection
+      setSelectedSquare(null);
+      setLegalMoves(new Set());
+      return;
+    }
+
+    // If clicking own piece, select it and show legal moves
+    if (clickedPiece) {
+      const isWhite = isWhitePiece(clickedPiece);
+      // For now, allow selecting any piece (turn gating comes later)
+      setSelectedSquare(square);
+      const moves = getLegalMovesFromSquare(square);
+      setLegalMoves(new Set(moves.map((m: { to: string }) => m.to)));
+      return;
+    }
+
+    // Clicking empty square or opponent piece without a selection — clear
+    setSelectedSquare(null);
+    setLegalMoves(new Set());
+  }
+
+  /** Checks if a square is a legal move target. */
+  function isLegalTarget(square: string): boolean {
+    return legalMoves.has(square);
+  }
+
+  /** Checks if a square is the selected square. */
+  function isSelected(square: string): boolean {
+    return selectedSquare === square;
+  }
 
   return (
     <div
@@ -84,20 +140,31 @@ export function ChessBoard({ fen, orientation, interactionMode = 'interactive', 
           const isLight = (FILES.indexOf(file) + parseInt(rank)) % 2 === 0;
           const squareName = `${file}${rank}`;
           const bgClass = isLight ? 'chess-board__square--light' : 'chess-board__square--dark';
+          const selected = isSelected(squareName);
+          const legalTarget = isLegalTarget(squareName);
 
           return (
             <div
               key={squareName}
-              className={`chess-board__square ${bgClass}`}
+              className={`chess-board__square ${bgClass}${selected ? ' chess-board__square--selected' : ''}${legalTarget ? ' chess-board__square--legal-target' : ''}`}
               role="gridcell"
-              aria-label={`${file}${rank}`}
+              aria-label={`${file}${rank}${selected ? ', selected' : ''}${legalTarget ? ', legal move target' : ''}`}
               tabIndex={interactionMode === 'interactive' ? 0 : undefined}
               data-square={squareName}
+              onClick={() => handleSquareClick(squareName)}
             >
+              {/* Legal move indicator (dot or capture ring) */}
+              {legalTarget && !pieceMap[squareName] && (
+                <div className="chess-board__legal-dot" aria-hidden="true" />
+              )}
+              {legalTarget && pieceMap[squareName] && (
+                <div className="chess-board__capture-ring" aria-hidden="true" />
+              )}
+
               {/* Piece rendering — T-02 */}
               {pieceMap[squareName] ? (
                 <div className="chess-board__piece-slot">
-                  {renderPiece({ piece: pieceMap[squareName], square: squareName, isSelected: false, isDragging: false, showRoleBadge: false })}
+                  {renderPiece({ piece: pieceMap[squareName], square: squareName, isSelected: selected, isDragging: false, showRoleBadge: false })}
                 </div>
               ) : null}
             </div>

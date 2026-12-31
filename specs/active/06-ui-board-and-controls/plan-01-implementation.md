@@ -93,7 +93,7 @@ flowchart TD
 - **Verify:** Component renders all piece types correctly.
 
 ### T-03: Implement click‑to‑move interaction and legal move highlighting
-- **Status:** pending
+- **Status:** done
 - **Covers:** AC‑6
 - **Files:** `ChessBoard.tsx`
 - **Change:** Hook pointer events, query mock core for legal moves, highlight dots/rings.
