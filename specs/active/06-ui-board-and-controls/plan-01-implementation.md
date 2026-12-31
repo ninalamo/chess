@@ -114,7 +114,7 @@ flowchart TD
 - **Verify:** Accessibility tests ensure focus trapping.
 
 ### T-06: Implement optimistic preview and rollback logic
-- **Status:** pending
+- **Status:** done
 - **Covers:** AC‑10
 - **Files:** `ChessBoard.tsx`
 - **Change:** Render preview snapshot, compare with parent canonical snapshot, rollback with reduced‑motion.

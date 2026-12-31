@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef, useCallback, useLayoutEffect } from 'react';
+import React, { useState, useRef, useCallback, useLayoutEffect, useEffect } from 'react';
 import './_variables.scss';
 import './ChessBoard.scss';
 import type { BoardOrientation, ChessBoardProps } from './types';
@@ -63,7 +63,7 @@ function isWhitePiece(piece: string): boolean {
 
 // --- Component ---
 
-export function ChessBoard({ fen, orientation, interactionMode = 'interactive', ariaLabel }: ChessBoardProps) {
+export function ChessBoard({ fen, orientation, interactionMode = 'interactive', ariaLabel, lastMove, rejectionNotice }: ChessBoardProps) {
   const squares = getOrderedSquares(orientation);
   const fileLabels = getFileLabels(orientation);
   const rankLabels = getRankLabels(orientation);
@@ -85,9 +85,16 @@ export function ChessBoard({ fen, orientation, interactionMode = 'interactive', 
   const [showPromotionPicker, setShowPromotionPicker] = useState(false);
   const promotionTargetSquareRef = useRef<string | null>(null);
 
+  // --- Optimistic move preview / rollback state (T-06) ---
+  const [isMovePending, setIsMovePending] = useState(false);
+  const [rollbackFlashActive, setRollbackFlashActive] = useState(false);
+  const pendingMoveRef = useRef<{ from: string; to: string } | null>(null);
+
   /** Handles square click for selection and move targeting. */
   function handleSquareClick(square: string): void {
     if (interactionMode !== 'interactive') return;
+    // Block input while optimistic move is pending
+    if (isMovePending) return;
 
     // If clicking the same square, clear selection
     if (selectedSquare === square) {
@@ -125,6 +132,9 @@ export function ChessBoard({ fen, orientation, interactionMode = 'interactive', 
   function handleMoveAttempt(from: string, to: string): void {
     if (interactionMode !== 'interactive') return;
 
+    // Duplicate submission lock
+    if (isMovePending) return;
+
     // Check for pawn promotion
     const piece = from ? pieceMap[from] : null;
     const isPromotion = isPawnPromotion(piece ?? '', from, to);
@@ -135,9 +145,11 @@ export function ChessBoard({ fen, orientation, interactionMode = 'interactive', 
       return;
     }
 
+    // Optimistic forward: save pending state
+    setIsMovePending(true);
+    pendingMoveRef.current = { from, to };
+
     // TODO: emit onMoveAttempt({ from, to }) to parent — wired in later plan
-    setSelectedSquare(null);
-    setLegalMoves(new Set());
   }
 
   /** Checks if a move is a pawn promotion. */
@@ -172,6 +184,23 @@ export function ChessBoard({ fen, orientation, interactionMode = 'interactive', 
     setShowPromotionPicker(false);
     promotionTargetSquareRef.current = null;
   }, []);
+
+  // --- Optimistic move rollback (T-06) ---
+  useEffect(() => {
+    if (!rejectionNotice || !pendingMoveRef.current) return;
+
+    // Flash rollback indicator on squares involved in the rejected move
+    setRollbackFlashActive(true);
+    const timer = setTimeout(() => setRollbackFlashActive(false), 600);
+
+    // Clear pending and selection on rejection
+    setIsMovePending(false);
+    setSelectedSquare(null);
+    setLegalMoves(new Set());
+    pendingMoveRef.current = null;
+
+    return () => clearTimeout(timer);
+  }, [rejectionNotice]);
 
   /** Checks if a square is a legal move target. */
   function isLegalTarget(square: string): boolean {
@@ -332,10 +361,16 @@ export function ChessBoard({ fen, orientation, interactionMode = 'interactive', 
           const legalTarget = isLegalTarget(squareName);
           const isDragOrigin = !interactionDisabled && isDragging && dragSourceSquare === squareName;
 
+          // T-06: rollback flash on lastMove from/to squares
+          const isInLastMove = lastMove && ((lastMove.from === squareName) || (lastMove.to === squareName));
+          const rollbackFlashClass = rollbackFlashActive && pendingMoveRef.current && (pendingMoveRef.current.from === squareName || pendingMoveRef.current.to === squareName)
+            ? ' chess-board__square--rollback-flash'
+            : '';
+
           return (
             <div
               key={squareName}
-              className={`chess-board__square ${bgClass}${selected ? ' chess-board__square--selected' : ''}${legalTarget ? ' chess-board__square--legal-target' : ''}${isDragOrigin ? ' chess-board__square--drag-origin' : ''}`}
+              className={`chess-board__square ${bgClass}${selected ? ' chess-board__square--selected' : ''}${legalTarget ? ' chess-board__square--legal-target' : ''}${isDragOrigin ? ' chess-board__square--drag-origin' : ''}${rollbackFlashClass}`}
               role="gridcell"
               aria-label={`${file}${rank}${selected ? ', selected' : ''}${legalTarget ? ', legal move target' : ''}`}
               tabIndex={interactionMode === 'interactive' ? 0 : undefined}

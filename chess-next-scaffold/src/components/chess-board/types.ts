@@ -37,6 +37,10 @@ export interface ChessBoardProps {
   readonly ariaLabel?: string;
   /** Custom piece renderer (falls back to ClassicPieceRenderer if null/throws) */
   readonly pieceRenderer?: PieceRenderer;
+  /** Highlighted last move from/to squares */
+  readonly lastMove?: LastMoveHighlight;
+  /** Server/parent rejection notice after optimistic move attempt */
+  readonly rejectionNotice?: MoveRejectionNotice;
 }
 
 export interface PromotionPickerProps {

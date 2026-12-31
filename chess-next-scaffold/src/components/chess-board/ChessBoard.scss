@@ -139,3 +139,23 @@
     outline-offset: calc(-1 * $board-border-width);
   }
 }
+
+/* Optimistic move rollback flash (T-06) */
+.chess-board__square--rollback-flash {
+  animation: rollback-flash 600ms ease-in-out;
+}
+
+@keyframes rollback-flash {
+  0%,
+  100% {
+    background-color: inherit;
+  }
+  50% {
+    background-color: rgba(255, 0, 0, 0.3);
+  }
+}
+
+/* Last move highlight (T-06) */
+.chess-board__square--last-move {
+  background-color: $color-last-move-highlight !important;
+}
