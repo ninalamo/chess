@@ -10,8 +10,8 @@ sub-status:
   plan-01/T-06: done
   plan-01/T-07: done
   plan-01/T-08: done
-  plan-01/T-09: pending
-  plan-01/T-10: pending
+  plan-01/T-09: deferred — moved to Wave 3 plan
+  plan-01/T-10: done
 updated: 2026-12-31
 ---
 

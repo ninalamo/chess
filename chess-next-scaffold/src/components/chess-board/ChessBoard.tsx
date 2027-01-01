@@ -63,7 +63,16 @@ function isWhitePiece(piece: string): boolean {
 
 // --- Component ---
 
-export function ChessBoard({ fen, orientation, interactionMode = 'interactive', ariaLabel, lastMove, rejectionNotice }: ChessBoardProps) {
+export function ChessBoard({
+  fen,
+  orientation,
+  interactionMode = 'interactive',
+  ariaLabel,
+  pieceRenderer,
+  showRoleBadges = false,
+  lastMove,
+  rejectionNotice,
+}: ChessBoardProps) {
   const squares = getOrderedSquares(orientation);
   const fileLabels = getFileLabels(orientation);
   const rankLabels = getRankLabels(orientation);
@@ -513,7 +522,14 @@ export function ChessBoard({ fen, orientation, interactionMode = 'interactive', 
               {/* Piece rendering — T-02 */}
               {pieceMap[squareName] ? (
                 <div className="chess-board__piece-slot">
-                  {renderPiece({ piece: pieceMap[squareName], square: squareName, isSelected: selected, isDragging: false, showRoleBadge: false })}
+                  {renderPiece({
+                    piece: pieceMap[squareName],
+                    square: squareName,
+                    isSelected: selected,
+                    isDragging: false,
+                    showRoleBadge: showRoleBadges,
+                    pieceRenderer,
+                  })}
                 </div>
               ) : null}
             </div>
@@ -554,7 +570,8 @@ export function ChessBoard({ fen, orientation, interactionMode = 'interactive', 
             square: dragSourceSquare,
             isSelected: true,
             isDragging: true,
-            showRoleBadge: false,
+            showRoleBadge: showRoleBadges,
+            pieceRenderer,
           })}
         </div>
       ) : null}
@@ -564,7 +581,8 @@ export function ChessBoard({ fen, orientation, interactionMode = 'interactive', 
         <PromotionPicker
           color={orientation}
           targetSquare={promotionTargetSquareRef.current}
-          pieceRenderer={(props) => renderPiece(props)}
+          pieceRenderer={pieceRenderer}
+          showRoleBadges={showRoleBadges}
           onSelect={handlePromotionSelect}
           onCancel={handlePromotionCancel}
         />

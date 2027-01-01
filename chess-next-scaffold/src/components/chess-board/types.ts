@@ -10,7 +10,6 @@ export interface PieceRenderProps {
   readonly isSelected: boolean;
   readonly isDragging: boolean;
   readonly showRoleBadge: boolean;
-  readonly pieceRenderer?: PieceRenderer;
 }
 
 export type PieceRenderer = (props: PieceRenderProps) => ReactNode;
@@ -37,6 +36,8 @@ export interface ChessBoardProps {
   readonly ariaLabel?: string;
   /** Custom piece renderer (falls back to ClassicPieceRenderer if null/throws) */
   readonly pieceRenderer?: PieceRenderer;
+  /** Whether to pass showRoleBadge=true to piece renderers */
+  readonly showRoleBadges?: boolean;
   /** Highlighted last move from/to squares */
   readonly lastMove?: LastMoveHighlight;
   /** Server/parent rejection notice after optimistic move attempt */
@@ -47,6 +48,7 @@ export interface PromotionPickerProps {
   readonly color: 'w' | 'b';
   readonly targetSquare: string;
   readonly pieceRenderer?: PieceRenderer;
+  readonly showRoleBadges?: boolean;
   readonly onSelect: (promotion: 'q' | 'r' | 'b' | 'n') => void;
   readonly onCancel: () => void;
 }
