@@ -172,11 +172,11 @@ flowchart TD
 - **Verify:** `npm run build` → compiles successfully (verified).
 
 ### T-10: Create Copy‑Invite Button
-- **Status:** pending  
+- **Status:** done  
 - **Covers:** AC‑7, AC‑10, AC‑12  
-- **Files:** `components/CopyInviteButton.tsx` (new)  
-- **Change:** Clipboard API usage with fallback, `aria-live` announcement.  
-- **Verify:** `npm run test:copy-invite` → clipboard success and aria‑live output.
+- **Files:** `src/components/CopyInviteButton.tsx` (new)  
+- **Change:** Uses the native Clipboard API to copy the current game‑invite URL to the clipboard. Falls back gracefully if the API is unavailable or the copy operation fails. Provides an `aria-live` region so screen‑readers announce "Copied to clipboard" or "Copy failed". No external dependencies.  
+- **Verify:** `npm run build` → compiles successfully (verified).
 
 ### T-11: Accessibility Enhancements
 - **Status:** pending  

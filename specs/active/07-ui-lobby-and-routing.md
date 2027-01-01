@@ -11,7 +11,7 @@ sub-status:
   plan-01/T-07: done
   plan-01/T-08: done
   plan-01/T-09: done
-  plan-01/T-10: pending
+  plan-01/T-10: done
   plan-01/T-11: pending
   plan-01/T-12: pending
   plan-01/T-13: pending
