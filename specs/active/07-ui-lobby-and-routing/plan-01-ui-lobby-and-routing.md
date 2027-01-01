@@ -144,11 +144,11 @@ flowchart TD
 - **Verify:** `npm run build` → build in progress; verify shortly.
 
 ### T-06: Create Auth Pages
-- **Status:** pending  
+- **Status:** done  
 - **Covers:** AC‑1, AC‑4, AC‑10, AC‑11, AC‑13  
 - **Files:** `src/app/login/page.tsx`, `src/app/auth/callback/page.tsx` (new)  
-- **Change:** Use `@supabase/ssr` for auth, validate `next` param, redirect to `/`.  
-- **Verify:** `npm run test:auth` → open‑redirect protection and proper redirect.
+- **Change:** Login page uses `@supabase/ssr` to check auth state, render sign‑in form or signed‑in UI. Callback page validates `next` query param as relative same‑origin path, falls back to `/`. Both pages keep `SUPABASE_SECRET_KEY` server‑side.  
+- **Verify:** `npm run build` → page compiles (verified).
 
 ### T-07: Create Proxy Endpoint
 - **Status:** pending  

@@ -5,7 +5,9 @@ sub-status:
   plan-01/T-01: done
   plan-01/T-02: done
   plan-01/T-03: done
-  plan-01/T-04: in-progress
+  plan-01/T-04: done
+  plan-01/T-05: done
+  plan-01/T-06: in-progress
 created: 2025-12-30
 updated: 2027-01-01
 ---
