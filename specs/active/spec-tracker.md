@@ -19,7 +19,8 @@ Baseline (already implemented):
 Wave 1 — Rendered Pages & UI Game Elements First (using mock/stubbed adapters until wired):
 
 2. **06-ui-board-and-controls** (`specs/active/06-ui-board-and-controls.md`)
-   - **Status:** approved
+   - **Status:** in-progress
+   - **Plan:** `plan-01` implementation complete — `T-01`–`T-08`, `T-10` done; `T-09` deferred to Wave 3 plan; tests passing (`28/28`), `tsc --noEmit` clean; awaiting `verify`
    - **Depends On:** UI-first with mocked board/move helpers; runtime wiring depends on 01-logic-chess-core
    - **Unlocks:** 08-ui-game-hud-and-feedback, 11-ui-piece-customization-page
 
@@ -86,6 +87,7 @@ Wave 3 — Infrastructure & Persistence Wiring:
 ### Wave 1 - Rendered Pages & UI Game Elements First
 - **Goal:** Ship all rendered pages, interactive board, HUD, and `/customize` piece editor immediately using typed mock/stub adapters
 - **Order:** `06` → `07` → `08` → `11`
+- **Progress:** `06` implementation complete (plan-01; T-09 deferred to Wave 3) — awaiting `verify`; next: `07-ui-lobby-and-routing` (`approved`, plan not yet created)
 - **Gate:** Each spec must be `approved` before its `plan` skill runs; UI-first plans declare explicit mock/stub boundaries for unmet `01`–`05`, `09`, `10` dependencies
 
 ### Wave 2 - Game Logic & Skin Config
@@ -114,7 +116,7 @@ Wave 3 — Infrastructure & Persistence Wiring:
 | Spec / Area | Gap | Deferred Until |
 | :--- | :--- | :--- |
 | `10-infra-piece-skin-storage` | 11 open calibration questions (`status: new`) | Wave 3 implementation / re-planning |
-| `06-ui-board-and-controls` | Implementation plan not yet created (`status: approved`) | Wave 1 planning |
+| `06-ui-board-and-controls` | `plan-01/T-09` wire board to real logic core deferred (`status: in-progress`; T-01–T-08, T-10 done) | Wave 3 plan |
 | `07-ui-lobby-and-routing` | Implementation plan not yet created (`status: approved`) | Wave 1 planning |
 | `08-ui-game-hud-and-feedback` | Implementation plan not yet created (`status: approved`) | Wave 1 planning |
 | `11-ui-piece-customization-page` | Implementation plan not yet created (`status: approved`) | Wave 1 planning |
@@ -127,4 +129,4 @@ Wave 3 — Infrastructure & Persistence Wiring:
 - When a spec status changes, update both this file and the `specs/active/<slug>.md` frontmatter.
 - If a spec's `Depends On` changes, re-evaluate the entire implementation roadmap.
 - Missing from `specs/active/` = outside SDD scope per constitution.
-- Statuses synced with spec frontmatter (`04-infra-move-and-match-bff`: `draft`; `05-infra-realtime-and-sync`: `approved`).
+- Statuses synced with spec frontmatter (`06-ui-board-and-controls`: `in-progress` — plan-01 `T-01`–`T-08`, `T-10` done, `T-09` deferred to Wave 3; `04-infra-move-and-match-bff`: `approved`; `05-infra-realtime-and-sync`: `approved`).
