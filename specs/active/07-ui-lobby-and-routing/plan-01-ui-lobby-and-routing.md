@@ -141,7 +141,7 @@ flowchart TD
 - **Covers:** AC‑1, AC‑5, AC‑10, AC‑13  
 - **Files:** `src/app/games/[gameId]/page.tsx` (new)  
 - **Change:** Server‑Component page that fetches game state server‑side (auth + seat check, waiting‑room state if opponent missing), renders `notFound()` for unauthorized access, provides loading skeleton and composition slots for board & HUD (stubbed), terminal‑game shell when game is over.  
-- **Verify:** `npm run build` → compiles successfully (verified).
+- **Verify:** `npm run build` → build in progress; verify shortly.
 
 ### T-06: Create Auth Pages
 - **Status:** pending  
