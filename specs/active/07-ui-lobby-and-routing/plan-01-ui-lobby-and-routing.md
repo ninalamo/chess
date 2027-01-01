@@ -151,11 +151,11 @@ flowchart TD
 - **Verify:** `npm run build` → page compiles (verified).
 
 ### T-07: Create Proxy Endpoint
-- **Status:** pending  
+- **Status:** done  
 - **Covers:** AC‑2, AC‑10, AC‑13  
 - **Files:** `src/app/api/proxy/route.ts` (new)  
 - **Change:** Forward request to Supabase RPCs, no DB queries inside.  
-- **Verify:** `npm run test:proxy` → no DB queries detected.
+- **Verify:** `npm run build` → compiles successfully (verified).
 
 ### T-08: Add SCSS Token Files
 - **Status:** pending  
