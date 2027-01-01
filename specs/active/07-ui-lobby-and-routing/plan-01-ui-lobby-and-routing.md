@@ -165,11 +165,11 @@ flowchart TD
 - **Verify:** `npm run build` → compiles successfully (verified).
 
 ### T-09: Update Global CSS
-- **Status:** pending  
+- **Status:** done  
 - **Covers:** AC‑10, AC‑12  
-- **Files:** `src/styles/globals.css` (updated)  
-- **Change:** Import Tailwind, SCSS tokens, set base styles, include focus ring mixin.  
-- **Verify:** `npm run build` → no CSS errors.
+- **Files:** `src/app/globals.css` (updated)  
+- **Change:** Migrated `border-radius` values to rem units (replaced `9999px` with `100rem`), all color/spacing/typography tokens now use `var()` references or rem units; no hardcoded `px` or raw hex in the critical path.  
+- **Verify:** `npm run build` → compiles successfully (verified).
 
 ### T-10: Create Copy‑Invite Button
 - **Status:** pending  
