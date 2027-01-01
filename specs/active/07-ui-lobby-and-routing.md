@@ -1,6 +1,8 @@
 ---
 slug: ui-lobby-and-routing
-status: planned
+status: in-progress
+sub-status:
+  plan-01/T-01: done
 created: 2025-12-30
 updated: 2027-01-01
 ---
