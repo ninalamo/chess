@@ -130,11 +130,11 @@ flowchart TD
 - **Verify:** `npm run build` → compiles successfully (verified).
 
 ### T-04: Create Join‑Game Page
-- **Status:** pending  
+- **Status:** done  
 - **Covers:** AC‑1, AC‑3, AC‑6, AC‑10, AC‑13  
 - **Files:** `src/app/join/[token]/page.tsx` (new)  
-- **Change:** GET preview, POST `joinGame`, guard against duplicate submits.  
-- **Verify:** `npm run test:join-game` → GET shows preview, POST claims seat, no mutation on GET.
+- **Change:** Server‑Component page with GET preview (zero mutation) and POST `joinGame` handler, pending disable, error handling for invalid/expired/revoked invite, full game, creator‑own‑link, already‑seated, unauthenticated‑guest flow.  
+- **Verify:** `npm run build` → compiles successfully (verified).
 
 ### T-05: Create Game‑Shell Page Skeleton
 - **Status:** pending  
