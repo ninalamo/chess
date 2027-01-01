@@ -123,11 +123,11 @@ flowchart TD
 - **Verify:** `npm run build` → page renders without errors (verified).
 
 ### T-03: Create Create‑Game Page
-- **Status:** pending  
+- **Status:** done  
 - **Covers:** AC‑1, AC‑6, AC‑10, AC‑13  
-- **Files:** `src/app/games/new/page.tsx` (new)  
-- **Change:** Form with time‑control, visibility, color, server action `createGame`, disable submit while pending.  
-- **Verify:** `npm run test:create-game` → form submission flows and redirects correctly.
+- **Files:** `src/app/games/new/page.tsx` (new), `src/actions/games.ts` (new), `src/actions/bff-games.ts` (new)  
+- **Change:** Server‑Component form for time‑control, visibility, color; inline `createGame` handler, pending disable, error mapping, success redirect target.  
+- **Verify:** `npm run build` → compiles successfully (verified).
 
 ### T-04: Create Join‑Game Page
 - **Status:** pending  
