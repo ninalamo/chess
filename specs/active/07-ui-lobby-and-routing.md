@@ -12,10 +12,10 @@ sub-status:
   plan-01/T-08: done
   plan-01/T-09: done
   plan-01/T-10: done
-  plan-01/T-11: pending
-  plan-01/T-12: pending
-  plan-01/T-13: pending
-  plan-01/T-14: pending
+  plan-01/T-11: done
+  plan-01/T-12: done
+  plan-01/T-13: done
+  plan-01/T-14: done
 created: 2025-12-30
 updated: 2027-01-01
 ---

@@ -134,14 +134,14 @@ export const Header: FC = () => {
                 </Link>
               </li>
               <li>
-                <Link
-                  href="/customize"
-                  className="focus-visible-ring"
-                  passHref
-                >
-                  Customize Pieces
-                </Link>
-              </li>
+              <Link
+                href="/customize"
+                className="focus-visible-ring"
+                passHref
+              >
+                Customize Pieces
+              </Link>
+            </li>
             </ul>
           )}
         </div>
