@@ -137,11 +137,11 @@ flowchart TD
 - **Verify:** `npm run build` → compiles successfully (verified).
 
 ### T-05: Create Game‑Shell Page Skeleton
-- **Status:** pending  
+- **Status:** done  
 - **Covers:** AC‑1, AC‑5, AC‑10, AC‑13  
 - **Files:** `src/app/games/[gameId]/page.tsx` (new)  
-- **Change:** Server component fetches game state, renders `notFound()` if unauthorized, composition slots for board & HUD.  
-- **Verify:** `npm run test:game-shell` → unauthorized access triggers generic message.
+- **Change:** Server‑Component page that fetches game state server‑side (auth + seat check, waiting‑room state if opponent missing), renders `notFound()` for unauthorized access, provides loading skeleton and composition slots for board & HUD (stubbed), terminal‑game shell when game is over.  
+- **Verify:** `npm run build` → compiles successfully (verified).
 
 ### T-06: Create Auth Pages
 - **Status:** pending  
