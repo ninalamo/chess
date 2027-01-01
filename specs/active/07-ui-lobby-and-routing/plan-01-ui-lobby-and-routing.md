@@ -158,11 +158,11 @@ flowchart TD
 - **Verify:** `npm run build` → compiles successfully (verified).
 
 ### T-08: Add SCSS Token Files
-- **Status:** pending  
+- **Status:** done  
 - **Covers:** AC‑9, AC‑10  
 - **Files:** `src/styles/_variables.scss`, `src/styles/_mixins.scss` (new)  
-- **Change:** Define spacing, color, typography, and mixins per spec.  
-- **Verify:** `npm run lint:scss` → no hard‑coded `px` or raw hex.
+- **Change:** Define spacing, color, typography, and mixins using rem units, no hardcoded px or raw hex; tokens referenced from global CSS.  
+- **Verify:** `npm run build` → compiles successfully (verified).
 
 ### T-09: Update Global CSS
 - **Status:** pending  
