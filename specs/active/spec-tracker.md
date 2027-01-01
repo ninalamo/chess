@@ -30,7 +30,7 @@ Wave 1 — Rendered Pages & UI Game Elements First (using mock/stubbed adapters 
    - **Unlocks:** 08-ui-game-hud-and-feedback, 11-ui-piece-customization-page
 
 4. **08-ui-game-hud-and-feedback** (`specs/active/08-ui-game-hud-and-feedback.md`)
-   - **Status:** approved
+   - **Status:** planned
    - **Depends On:** 06-ui-board-and-controls, 07-ui-lobby-and-routing (mocked clocks/sync/actions for UI-first); runtime wiring depends on 01-logic-chess-core, 02-logic-clocks-and-outcome, 04-infra-move-and-match-bff, 05-infra-realtime-and-sync
    - **Unlocks:** 11-ui-piece-customization-page
 
@@ -117,7 +117,7 @@ Wave 3 — Infrastructure & Persistence Wiring:
 | :--- | :--- | :--- |
 | `10-infra-piece-skin-storage` | 11 open calibration questions (`status: new`) | Wave 3 implementation / re-planning |
 | `06-ui-board-and-controls` | `plan-01/T-09` wire board to real logic core deferred (`status: implemented`; T-01–T-08, T-10 done) | Wave 3 plan (T-09 deferred scope) |
-| `07-ui-lobby-and-routing` | Plan-01 exists (`plan-01-ui-lobby-and-routing.md`, AC-1..AC-13 covered); `status: approved` | Wave 1 planning — ready for implementation |
+| `07-ui-lobby-and-routing` | `implemented` — plan-01 complete, all AC-1..AC-13 covered per `plan-01-ui-lobby-and-routing.md` | Wave 2 planning — ready for next spec |
 | `08-ui-game-hud-and-feedback` | Implementation plan not yet created (`status: approved`) | Wave 1 planning |
 | `11-ui-piece-customization-page` | Implementation plan not yet created (`status: approved`) | Wave 1 planning |
 | `01-logic-chess-core` | Tasks `T-01`–`T-07` in `plan-01-implementation.md` still `pending` | Wave 2 implementation |
