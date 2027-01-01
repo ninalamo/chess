@@ -1,6 +1,6 @@
 ---
 slug: ui-board-and-controls
-status: in-progress
+status: implemented
 sub-status:
   plan-01/T-01: done
   plan-01/T-02: done
@@ -12,7 +12,7 @@ sub-status:
   plan-01/T-08: done
   plan-01/T-09: deferred — moved to Wave 3 plan
   plan-01/T-10: done
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 
 # UI Board and Controls

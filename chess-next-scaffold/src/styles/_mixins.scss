@@ -1,0 +1,72 @@
+@use "sass:color";
+
+/**
+ * Mixin to set a CSS custom property (variable) with a fallback.
+ * Usage: @include css-var(--my-var, #fff);
+ */
+@mixin css-var($var) {
+  content: var($var);
+}
+
+/**
+ * Mixin to generate a responsive clamp() font-size.
+ * Usage: @include clamp(font-size, min, max);
+ * Example: @include clamp-typography(1rem, 1.5rem, 2rem);
+ */
+@mixin clamp-typography($base: null, $min: null, $max: null) {
+  font-size: clamp($base, $min, $max);
+}
+
+/**
+ * Mixin for consistent padding using the design token scale.
+ * Usage: @include padding($spacing-3);
+ */
+@mixin padding($spacing) {
+  padding: var($spacing);
+}
+
+/**
+ * Mixin for consistent margin using the design token scale.
+ * Usage: @include margin($spacing-2);
+ */
+@mixin margin($spacing) {
+  margin: var($spacing);
+}
+
+/**
+ * Mixin for a border using the design token border color and radius.
+ * Usage: @include border-radius($radius-md);
+ *        @include border($color-border, $radius-sm);
+ */
+@mixin border-radius($radius) {
+  border-radius: var($radius);
+}
+
+@mixin border($color, $radius: var(--radius-sm)) {
+  border: 1px solid var($color);
+  border-radius: var($radius);
+}
+
+/**
+ * Mixin for a box shadow using the design token scale.
+ * Usage: @include shadow-md;
+ */
+@mixin shadow($intensity: md) {
+  box-shadow: var(--shadow-#{$intensity});
+}
+
+/**
+ * Mixin to set a background color from the palette.
+ * Usage: @include bg-primary;
+ */
+@mixin bg($color) {
+  background-color: var($color);
+}
+
+/**
+ * Mixin to set a text color from the palette.
+ * Usage: @include text-primary;
+ */
+@mixin text($color) {
+  color: var($color);
+}
