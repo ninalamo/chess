@@ -116,11 +116,11 @@ flowchart TD
 - **Verify:** `npm run lint` → no lint errors (verified). `npm run test:header` → test infrastructure added; see note in report.
 
 ### T-02: Update Root Layout
-- **Status:** pending  
+- **Status:** done  
 - **Covers:** AC‑1, AC‑10, AC‑12  
 - **Files:** `src/app/layout.tsx` (modified)  
 - **Change:** Import `Header`, include `globals.css`, set metadata for dynamic rendering, enable `use cache="no-cache"` where appropriate.  
-- **Verify:** `npm run build` → page renders without errors.
+- **Verify:** `npm run build` → page renders without errors (verified).
 
 ### T-03: Create Create‑Game Page
 - **Status:** pending  
