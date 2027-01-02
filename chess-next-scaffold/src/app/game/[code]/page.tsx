@@ -459,6 +459,69 @@ function GameRoomContent() {
     }
   };
 
+  const enableCameraChat = async () => {
+    if (!bothPlayersJoined || !playerColor || !voiceEnabled) {
+      setError("Join voice chat before enabling the camera.");
+      return;
+    }
+    try {
+      const videoStream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          width: { ideal: 640 },
+          height: { ideal: 360 },
+          facingMode: "user",
+        },
+        audio: false,
+      });
+      const videoTrack = videoStream.getVideoTracks()[0];
+      if (!videoTrack) throw new Error("No camera track available");
+
+      localVoiceStreamRef.current?.getVideoTracks().forEach((track) => track.stop());
+      localVoiceStreamRef.current?.addTrack(videoTrack);
+      localVoiceStreamRef.current?.getAudioTracks().forEach((track) => {
+        track.enabled = !voiceMuted;
+      });
+
+      if (localVideoRef.current) {
+        localVideoRef.current.srcObject = localVoiceStreamRef.current;
+        void localVideoRef.current.play().catch(() => undefined);
+      }
+
+      const peer = peerConnectionRef.current;
+      if (peer) {
+        peer.getSenders()
+          .filter((sender) => sender.track?.kind === "video")
+          .forEach((sender) => {
+            void sender.replaceTrack(videoTrack);
+          });
+        if (!peer.getSenders().some((sender) => sender.track?.kind === "video")) {
+          peer.addTrack(videoTrack, localVoiceStreamRef.current as MediaStream);
+        }
+        const offer = await peer.createOffer();
+        await peer.setLocalDescription(offer);
+        const target =
+          playerId === game?.white_player_id
+            ? game?.black_player_id
+            : game?.white_player_id;
+        if (target) {
+          sendVoiceSignal({
+            type: "offer",
+            description: peer.localDescription?.toJSON(),
+            to: target,
+          });
+        }
+      }
+
+      setCameraEnabled(true);
+      setCameraMuted(false);
+      setVoiceStatus("Connected");
+    } catch {
+      setCameraMuted(false);
+      setCameraEnabled(false);
+      setError("Camera access was denied or unavailable.");
+    }
+  };
+
   const disableVoiceChat = () => {
     localVoiceStreamRef.current?.getTracks().forEach((track) => track.stop());
     localVoiceStreamRef.current = null;
@@ -990,7 +1053,7 @@ function GameRoomContent() {
                       ) : (
                         <button
                           type="button"
-                          onClick={() => void enableVoiceChat(true)}
+                          onClick={() => void enableCameraChat()}
                           title="Start camera chat"
                           className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-800 text-sky-200 transition hover:bg-slate-700"
                           aria-label="Start camera chat"
@@ -1033,7 +1096,7 @@ function GameRoomContent() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => void enableVoiceChat(true)}
+                        onClick={() => void enableCameraChat()}
                         disabled={!bothPlayersJoined}
                         title="Start camera chat"
                         className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-800 text-violet-200 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
@@ -1302,7 +1365,7 @@ function GameRoomContent() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => void enableVoiceChat(true)}
+                  onClick={() => void enableCameraChat()}
                   disabled={!bothPlayersJoined}
                   title={
                     bothPlayersJoined
