@@ -1,6 +1,6 @@
 ---
 slug: ui-board-and-controls
-status: in-progress
+status: implemented
 sub-status:
   plan-01/T-01: done
   plan-01/T-02: done

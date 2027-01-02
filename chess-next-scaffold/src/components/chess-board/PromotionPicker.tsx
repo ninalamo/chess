@@ -1,14 +1,20 @@
 'use client';
 
 import type { PromotionPickerProps } from './types';
-import { ClassicPieceRenderer } from './ClassicPieceRenderer';
 import { renderPiece } from './PieceRenderer';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 const PIECE_ORDER = ['q', 'r', 'b', 'n'] as const;
 
 /** Accessible pawn promotion picker. */
-export function PromotionPicker({ color, targetSquare, pieceRenderer, onSelect, onCancel }: PromotionPickerProps) {
+export function PromotionPicker({
+  color,
+  targetSquare,
+  pieceRenderer,
+  showRoleBadges = false,
+  onSelect,
+  onCancel,
+}: PromotionPickerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const buttonsRef = useRef<(HTMLButtonElement | null)[]>([]);
   const [focusedIndex, setFocusedIndex] = useState(0);
@@ -92,7 +98,8 @@ export function PromotionPicker({ color, targetSquare, pieceRenderer, onSelect, 
               square: targetSquare,
               isSelected: false,
               isDragging: false,
-              showRoleBadge: false,
+              showRoleBadge: showRoleBadges,
+              pieceRenderer,
             })}
           </button>
         ))}

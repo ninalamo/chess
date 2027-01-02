@@ -1,8 +1,23 @@
 ---
 slug: ui-lobby-and-routing
-status: approved
+status: implemented
+sub-status:
+  plan-01/T-01: done
+  plan-01/T-02: done
+  plan-01/T-03: done
+  plan-01/T-04: done
+  plan-01/T-05: done
+  plan-01/T-06: done
+  plan-01/T-07: done
+  plan-01/T-08: done
+  plan-01/T-09: done
+  plan-01/T-10: done
+  plan-01/T-11: done
+  plan-01/T-12: done
+  plan-01/T-13: done
+  plan-01/T-14: done
 created: 2025-12-30
-updated: 2025-12-30
+updated: 2027-01-01
 ---
 
 # UI Lobby and Routing

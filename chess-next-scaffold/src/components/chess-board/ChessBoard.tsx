@@ -5,7 +5,7 @@ import './_variables.scss';
 import './ChessBoard.scss';
 import type { BoardOrientation, ChessBoardProps } from './types';
 import { renderPiece } from './PieceRenderer';
-import { getLegalMovesFromSquare, isPromotionMove } from '../../__mocks__/logic-chess-core';
+import { getLegalMovesFromSquare } from '../../__mocks__/logic-chess-core';
 import PromotionPicker from './PromotionPicker';
 
 // --- Constants ---
@@ -64,7 +64,16 @@ function isWhitePiece(piece: string): boolean {
 
 // --- Component ---
 
-export function ChessBoard({ fen, orientation, interactionMode = 'interactive', ariaLabel, lastMove, rejectionNotice, pieceRenderer: customRenderer, pendingMove, onMoveAttempt }: ChessBoardProps) {
+export function ChessBoard({
+  fen,
+  orientation,
+  interactionMode = 'interactive',
+  ariaLabel,
+  pieceRenderer,
+  showRoleBadges = false,
+  lastMove,
+  rejectionNotice,
+}: ChessBoardProps) {
   const squares = getOrderedSquares(orientation);
   const fileLabels = getFileLabels(orientation);
   const rankLabels = getRankLabels(orientation);
@@ -87,17 +96,9 @@ export function ChessBoard({ fen, orientation, interactionMode = 'interactive', 
   const promotionTargetSquareRef = useRef<string | null>(null);
 
   // --- Optimistic move preview / rollback state (T-06) ---
-  const [isMovePending, setIsMovePending] = useState(pendingMove ? true : false);
+  const [isMovePending, setIsMovePending] = useState(false);
   const [rollbackFlashActive, setRollbackFlashActive] = useState(false);
-  const pendingMoveRef = useRef<{ from: string; to: string } | null>(pendingMove ?? null);
-
-  // Sync ref if pendingMove prop changes (for test/SSR)
-  useEffect(() => {
-    if (pendingMove) {
-      pendingMoveRef.current = pendingMove;
-      setIsMovePending(true);
-    }
-  }, [pendingMove]);
+  const pendingMoveRef = useRef<{ from: string; to: string } | null>(null);
 
   // --- Accessibility announcer (T-07) ---
   const [announcementText, setAnnouncementText] = useState<string | null>(null);
@@ -111,9 +112,6 @@ export function ChessBoard({ fen, orientation, interactionMode = 'interactive', 
     if (interactionMode !== 'interactive') return;
     // Block input while optimistic move is pending
     if (isMovePending) return;
-
-    // Guard: clicking outside a square (empty string) should do nothing
-    if (!square) return;
 
     // If clicking the same square, clear selection
     if (selectedSquare === square) {
@@ -164,14 +162,11 @@ export function ChessBoard({ fen, orientation, interactionMode = 'interactive', 
     // Duplicate submission lock
     if (isMovePending) return;
 
-    // Check for pawn promotion — prefer the logic core, with a local fallback for the UI mock
+    // Check for pawn promotion
     const piece = from ? pieceMap[from] : null;
-    const fromMoves = getLegalMovesFromSquare(from);
-    const moveInfo = fromMoves.find((m: { to: string }) => m.to === to);
-    const isPromotion =
-      isPromotionMove(from, to) || moveInfo?.isPromotion === true || isPawnPromotion(piece ?? '', from, to);
+    const isPromotion = isPawnPromotion(piece ?? '', from, to);
 
-    if (isPromotion) {
+    if (isPromotion && selectedSquare) {
       setShowPromotionPicker(true);
       promotionTargetSquareRef.current = to;
       return;
@@ -181,10 +176,7 @@ export function ChessBoard({ fen, orientation, interactionMode = 'interactive', 
     setIsMovePending(true);
     pendingMoveRef.current = { from, to };
 
-    // Emit the move attempt and clear the current selection
-    setSelectedSquare(null);
-    setLegalMoves(new Set());
-    onMoveAttempt?.({ from, to });
+    // TODO: emit onMoveAttempt({ from, to }) to parent — wired in later plan
   }
 
   /** Checks if a move is a pawn promotion. */
@@ -224,17 +216,17 @@ export function ChessBoard({ fen, orientation, interactionMode = 'interactive', 
   useEffect(() => {
     if (!rejectionNotice || !pendingMoveRef.current) return;
 
-    // Clear pending state first, then flash after a microtask to ensure re-render happens
+    // Flash rollback indicator on squares involved in the rejected move
+    setRollbackFlashActive(true);
+    const timer = setTimeout(() => setRollbackFlashActive(false), 600);
+
+    // Clear pending and selection on rejection
     setIsMovePending(false);
     setSelectedSquare(null);
     setLegalMoves(new Set());
+    pendingMoveRef.current = null;
 
-    // Flash rollback indicator on squares involved in the rejected move
-    requestAnimationFrame(() => {
-      setRollbackFlashActive(true);
-      pendingMoveRef.current = null;
-      setTimeout(() => setRollbackFlashActive(false), 600);
-    });
+    return () => clearTimeout(timer);
   }, [rejectionNotice]);
 
   /** Checks if a square is a legal move target. */
@@ -350,13 +342,7 @@ export function ChessBoard({ fen, orientation, interactionMode = 'interactive', 
     (e: React.MouseEvent<HTMLDivElement>) => {
       // If dragging, ignore clicks — drag handles the outcome
       if (isDragging) return;
-
-      // Only handle clicks that are NOT directly on a square element
-      // This prevents double-handling when clicking squares (which have their own onClick)
-      if ((e.target as HTMLElement)?.closest('[data-square]')) return;
-
-      const targetSquare = e.currentTarget.dataset?.square ?? '';
-      handleSquareClick(targetSquare);
+      handleSquareClick(e.currentTarget.dataset.square ?? '');
     },
     [isDragging],
   );
@@ -496,7 +482,7 @@ export function ChessBoard({ fen, orientation, interactionMode = 'interactive', 
           const legalTarget = isLegalTarget(squareName);
           const isDragOrigin = !interactionDisabled && isDragging && dragSourceSquare === squareName;
 
-          // T-06: rollback flash and last-move highlight on squares
+          // T-06: rollback flash on lastMove from/to squares
           const isInLastMove = lastMove && ((lastMove.from === squareName) || (lastMove.to === squareName));
           const rollbackFlashClass = rollbackFlashActive && pendingMoveRef.current && (pendingMoveRef.current.from === squareName || pendingMoveRef.current.to === squareName)
             ? ' chess-board__square--rollback-flash'
@@ -508,7 +494,7 @@ export function ChessBoard({ fen, orientation, interactionMode = 'interactive', 
           const cellColor = cellPiece && isWhitePiece(cellPiece) ? 'white' : 'black';
           const isKingInCheck = lastMove && (lastMove.from === squareName || lastMove.to === squareName);
 
-          const ariaLabelParts: string[] = [squareName];
+          const ariaLabelParts = [squareName];
           if (cellRole) ariaLabelParts.push(`${cellColor} ${cellRole}`);
           if (selected) ariaLabelParts.push('selected');
           if (legalTarget && !cellPiece) ariaLabelParts.push('empty legal move target');
@@ -518,7 +504,7 @@ export function ChessBoard({ fen, orientation, interactionMode = 'interactive', 
           return (
             <div
               key={squareName}
-              className={`chess-board__square ${bgClass}${selected ? ' chess-board__square--selected' : ''}${legalTarget && !cellPiece ? ' chess-board__square--legal-target' : ''}${isDragOrigin ? ' chess-board__square--drag-origin' : ''}${rollbackFlashClass}${isInLastMove ? ' chess-board__square--last-move' : ''}`}
+              className={`chess-board__square ${bgClass}${selected ? ' chess-board__square--selected' : ''}${legalTarget && !cellPiece ? ' chess-board__square--legal-target' : ''}${isDragOrigin ? ' chess-board__square--drag-origin' : ''}${rollbackFlashClass}`}
               role="gridcell"
               aria-label={ariaLabelParts.join(', ')}
               tabIndex={interactionMode === 'interactive' ? 0 : undefined}
@@ -547,9 +533,14 @@ export function ChessBoard({ fen, orientation, interactionMode = 'interactive', 
               {/* Piece rendering — T-02 */}
               {pieceMap[squareName] ? (
                 <div className="chess-board__piece-slot">
-                  {customRenderer
-                    ? customRenderer({ piece: pieceMap[squareName], square: squareName, isSelected: selected, isDragging: false, showRoleBadge: false })
-                    : renderPiece({ piece: pieceMap[squareName], square: squareName, isSelected: selected, isDragging: false, showRoleBadge: false })}
+                  {renderPiece({
+                    piece: pieceMap[squareName],
+                    square: squareName,
+                    isSelected: selected,
+                    isDragging: false,
+                    showRoleBadge: showRoleBadges,
+                    pieceRenderer,
+                  })}
                 </div>
               ) : null}
             </div>
@@ -590,7 +581,8 @@ export function ChessBoard({ fen, orientation, interactionMode = 'interactive', 
             square: dragSourceSquare,
             isSelected: true,
             isDragging: true,
-            showRoleBadge: false,
+            showRoleBadge: showRoleBadges,
+            pieceRenderer,
           })}
         </div>
       ) : null}
@@ -600,7 +592,8 @@ export function ChessBoard({ fen, orientation, interactionMode = 'interactive', 
         <PromotionPicker
           color={orientation}
           targetSquare={promotionTargetSquareRef.current}
-          pieceRenderer={(props) => renderPiece(props)}
+          pieceRenderer={pieceRenderer}
+          showRoleBadges={showRoleBadges}
           onSelect={handlePromotionSelect}
           onCancel={handlePromotionCancel}
         />
