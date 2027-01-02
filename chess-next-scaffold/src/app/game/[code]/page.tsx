@@ -52,6 +52,7 @@ function GameRoomContent() {
   const [voiceMuted, setVoiceMuted] = useState(false);
   const [cameraEnabled, setCameraEnabled] = useState(false);
   const [cameraMuted, setCameraMuted] = useState(false);
+  const [remoteCameraEnabled, setRemoteCameraEnabled] = useState(false);
   const [voiceStatus, setVoiceStatus] = useState("Voice Chat");
   const [callState, setCallState] = useState<
     "idle" | "ringing" | "incoming" | "connected"
@@ -80,6 +81,7 @@ function GameRoomContent() {
   const remoteAudioRef = useRef<HTMLAudioElement | null>(null);
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
   const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
+  const remoteVideoStreamRef = useRef<MediaStream | null>(null);
   const voiceSignalHandlerRef = useRef<((payload: Record<string, unknown>) => void) | null>(null);
   const callTimeoutRef = useRef<number | null>(null);
   const channelRef = useRef<ReturnType<
@@ -342,6 +344,8 @@ function GameRoomContent() {
         void remoteAudioRef.current.play().catch(() => undefined);
       }
       if (event.track.kind === "video" && remoteVideoRef.current) {
+        remoteVideoStreamRef.current = stream;
+        setRemoteCameraEnabled(true);
         remoteVideoRef.current.srcObject = stream;
         void remoteVideoRef.current.play().catch(() => undefined);
       }
@@ -420,6 +424,7 @@ function GameRoomContent() {
         setCallState("connected");
         setVoiceEnabled(true);
         setVoiceStatus("Connected");
+        if (payload.withVideo === true) setRemoteCameraEnabled(true);
         void createVoiceOffer(String(payload.from));
       }
 
@@ -550,7 +555,11 @@ function GameRoomContent() {
           ? game?.black_player_id
           : game?.white_player_id;
       if (callerId) {
-        sendVoiceSignal({ type: "call_answer", to: callerId });
+        sendVoiceSignal({
+          type: "call_answer",
+          to: callerId,
+          withVideo,
+        });
       }
     } catch {
       setCallState("idle");
@@ -655,9 +664,11 @@ function GameRoomContent() {
     if (remoteAudioRef.current) remoteAudioRef.current.srcObject = null;
     if (remoteVideoRef.current) remoteVideoRef.current.srcObject = null;
     if (localVideoRef.current) localVideoRef.current.srcObject = null;
+    remoteVideoStreamRef.current = null;
     setVoiceMuted(false);
     setCameraEnabled(false);
     setCameraMuted(false);
+    setRemoteCameraEnabled(false);
     setVoiceEnabled(false);
     setVoiceStatus("Voice Chat");
     setCallState("idle");
@@ -696,6 +707,13 @@ function GameRoomContent() {
       void localVideoRef.current.play().catch(() => undefined);
     }
   }, [cameraEnabled, chatOpen]);
+
+  useEffect(() => {
+    if (remoteCameraEnabled && remoteVideoRef.current && remoteVideoStreamRef.current) {
+      remoteVideoRef.current.srcObject = remoteVideoStreamRef.current;
+      void remoteVideoRef.current.play().catch(() => undefined);
+    }
+  }, [remoteCameraEnabled, chatOpen]);
 
   useEffect(() => {
     return () => {
@@ -1144,7 +1162,7 @@ function GameRoomContent() {
   return (
     <main className="relative min-h-screen w-full overflow-x-hidden bg-[#f5f5f7] px-2 py-2 text-[#1d1d1f] sm:px-3 sm:py-3 lg:px-4">
       <audio ref={remoteAudioRef} autoPlay playsInline />
-      {cameraEnabled && (
+      {(cameraEnabled || remoteCameraEnabled) && (
         <div className="fixed left-2 top-[5.25rem] z-[45] flex flex-col gap-2 sm:left-3 lg:left-4">
           <video
             ref={remoteVideoRef}
@@ -1581,14 +1599,14 @@ function GameRoomContent() {
                 onClick={() => void answerIncomingCall(false)}
                 className="rounded-full bg-sky-500 px-3 py-2 text-xs font-bold text-slate-950"
               >
-                Answer Audio
+                Answer
               </button>
               <button
                 type="button"
                 onClick={() => void answerIncomingCall(true)}
                 className="rounded-full bg-emerald-500 px-3 py-2 text-xs font-bold text-slate-950"
               >
-                Answer Video
+                Answer with Video
               </button>
             </div>
           </div>
