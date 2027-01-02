@@ -1316,6 +1316,17 @@ function GameRoomContent() {
                 </button>
               </>
             )}
+            {bothPlayersJoined && playerColor && (
+              <button
+                type="button"
+                onClick={() => void handleResetGame()}
+                title="Reset the board; the other Trainer wins this match"
+                className="inline-flex items-center gap-1 rounded-lg border border-amber-400/50 bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                Reset Game
+              </button>
+            )}
             <button
               type="button"
               onClick={handleCopyCode}
