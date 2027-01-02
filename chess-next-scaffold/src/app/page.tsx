@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Crown, LogIn, Play, Sparkles } from "lucide-react";
+import { Coffee, Crown, LogIn, Play, Sparkles } from "lucide-react";
 import { PokemonPicker } from "@/components/PokemonPicker";
 import {
   DEFAULT_BLACK_CONFIG,
@@ -394,6 +394,42 @@ export default function HomePage() {
             />
           )}
         </section>
+
+        <details className="group rounded-2xl border-t-4 border-[#FFCB05] bg-white shadow-md">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 sm:px-5">
+            <span className="flex items-center gap-2 text-sm font-extrabold text-[#232323]">
+              <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#FFCB05]/35 text-[#232323]">
+                <Coffee className="h-5 w-5" />
+              </span>
+              Buy me a coffee or something...
+            </span>
+            <span className="rounded-full border border-slate-200 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 transition group-open:rotate-180">
+              ▼
+            </span>
+          </summary>
+          <div className="border-t border-slate-200 px-4 pb-4 pt-3 sm:px-5">
+            <div className="mx-auto flex max-w-2xl flex-col items-center gap-4 rounded-xl bg-[#f7f7f7] p-4 sm:flex-row sm:items-center">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/support-qr.png"
+                alt="Support QR code for Nino Francisco Alamo"
+                className="h-52 w-52 rounded-lg border-2 border-slate-200 bg-white object-contain p-2 sm:h-60 sm:w-60"
+              />
+              <div className="text-center sm:text-left">
+                <p className="text-xs font-black uppercase tracking-[0.18em] text-[#1B53BA]">
+                  Support the project
+                </p>
+                <p className="mt-1 text-sm font-semibold text-slate-700">
+                  If you enjoy Pokémon Chess, you can send a small tip to help
+                  cover hosting and development.
+                </p>
+                <p className="mt-3 text-xs text-slate-500">
+                  Scan the QR with your supported mobile payment app.
+                </p>
+              </div>
+            </div>
+          </div>
+        </details>
       </div>
     </main>
   );
