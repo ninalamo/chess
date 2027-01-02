@@ -349,6 +349,10 @@ function GameRoomContent() {
         remoteVideoRef.current.srcObject = stream;
         void remoteVideoRef.current.play().catch(() => undefined);
       }
+      if (event.track.kind === "video") {
+        remoteVideoStreamRef.current = stream;
+        setRemoteCameraEnabled(true);
+      }
     };
     peer.onconnectionstatechange = () => {
       if (peer.connectionState === "connected") {
@@ -361,6 +365,9 @@ function GameRoomContent() {
     };
 
     localVoiceStreamRef.current?.getTracks().forEach((track) => {
+      if (track.kind === "audio") {
+        track.enabled = !voiceMuted;
+      }
       peer.addTrack(track, localVoiceStreamRef.current as MediaStream);
     });
     peerConnectionRef.current = peer;
@@ -486,6 +493,10 @@ function GameRoomContent() {
           : false,
       });
       localVoiceStreamRef.current = stream;
+      if (withCamera && localVideoRef.current) {
+        localVideoRef.current.srcObject = stream;
+        void localVideoRef.current.play().catch(() => undefined);
+      }
       localVoiceStreamRef.current.getAudioTracks().forEach((track) => {
         track.enabled = true;
       });
@@ -543,6 +554,10 @@ function GameRoomContent() {
         track.enabled = true;
       });
       localVoiceStreamRef.current = stream;
+      if (withVideo && localVideoRef.current) {
+        localVideoRef.current.srcObject = stream;
+        void localVideoRef.current.play().catch(() => undefined);
+      }
       setVoiceMuted(false);
       setCameraEnabled(withVideo);
       setCameraMuted(false);
@@ -1164,19 +1179,23 @@ function GameRoomContent() {
       <audio ref={remoteAudioRef} autoPlay playsInline />
       {(cameraEnabled || remoteCameraEnabled) && (
         <div className="fixed left-2 top-[5.25rem] z-[45] flex flex-col gap-2 sm:left-3 lg:left-4">
-          <video
-            ref={remoteVideoRef}
-            autoPlay
-            playsInline
-            className="h-28 w-40 rounded-xl border-2 border-emerald-400 bg-slate-950 object-cover shadow-2xl sm:h-32 sm:w-48"
-          />
-          <video
-            ref={localVideoRef}
-            autoPlay
-            muted
-            playsInline
-            className="h-20 w-32 self-end rounded-xl border-2 border-slate-800 bg-slate-950 object-cover shadow-2xl sm:h-24 sm:w-36"
-          />
+          {remoteCameraEnabled && (
+            <video
+              ref={remoteVideoRef}
+              autoPlay
+              playsInline
+              className="h-32 w-44 rounded-xl border-2 border-emerald-400 bg-slate-950 object-contain shadow-2xl sm:h-40 sm:w-60"
+            />
+          )}
+          {cameraEnabled && (
+            <video
+              ref={localVideoRef}
+              autoPlay
+              muted
+              playsInline
+              className="h-20 w-32 self-end rounded-xl border-2 border-slate-800 bg-slate-950 object-contain shadow-2xl sm:h-24 sm:w-36"
+            />
+          )}
         </div>
       )}
       {playerColor && (
