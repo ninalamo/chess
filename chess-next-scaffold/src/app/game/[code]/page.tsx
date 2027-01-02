@@ -409,6 +409,12 @@ function GameRoomContent() {
         setVoiceStatus("Call missed");
       }
 
+      if (payload.type === "call_end") {
+        disableVoiceChat();
+        setCallState("idle");
+        setVoiceStatus("Call ended");
+      }
+
       if (payload.type === "call_answer") {
         if (callTimeoutRef.current) window.clearTimeout(callTimeoutRef.current);
         setCallState("connected");
@@ -655,6 +661,16 @@ function GameRoomContent() {
     setVoiceEnabled(false);
     setVoiceStatus("Voice Chat");
     setCallState("idle");
+  };
+
+  const endActiveCall = () => {
+    const target =
+      playerId === game?.white_player_id
+        ? game?.black_player_id
+        : game?.white_player_id;
+    if (target) sendVoiceSignal({ type: "call_end", to: target });
+    disableVoiceChat();
+    setVoiceStatus("Call ended");
   };
 
   const toggleVoiceMute = () => {
@@ -1200,19 +1216,12 @@ function GameRoomContent() {
                       )}
                       <button
                         type="button"
-                        onClick={() => {
-                          const target =
-                            playerId === game?.white_player_id
-                              ? game?.black_player_id
-                              : game?.white_player_id;
-                          if (target) sendVoiceSignal({ type: "call_cancel", to: target });
-                          disableVoiceChat();
-                        }}
-                        title="Leave voice chat"
+                        onClick={endActiveCall}
+                        title="End call"
                         className="flex h-8 w-8 items-center justify-center rounded-full bg-red-500/20 text-red-200 transition hover:bg-red-500/30"
-                        aria-label="Leave voice chat"
+                        aria-label="End call"
                       >
-                        <MicOff className="h-4 w-4" />
+                        <Phone className="h-4 w-4" />
                       </button>
                     </>
                   ) : (
@@ -1443,11 +1452,11 @@ function GameRoomContent() {
                 )}
                 <button
                   type="button"
-                  onClick={disableVoiceChat}
+                  onClick={endActiveCall}
                   className="inline-flex items-center gap-1 rounded-lg border border-red-400/50 bg-red-500/15 px-2.5 py-1 text-xs font-semibold text-red-200 transition hover:bg-red-500/25"
                 >
-                  <MicOff className="h-3.5 w-3.5" />
-                  Leave Voice
+                  <Phone className="h-3.5 w-3.5" />
+                  End Call
                 </button>
               </>
             ) : (
