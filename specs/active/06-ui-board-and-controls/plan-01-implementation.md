@@ -6,7 +6,7 @@ covers: [AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-8, AC-9, AC-10]
 supports: []
 depends-on: none
 created: 2026-12-30
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 
 # Plan 01: Implement UI Chess Board and Controls
@@ -100,28 +100,28 @@ flowchart TD
 - **Verify:** Unit tests cover click selection and highlight rendering.
 
 ### T-04: Implement native pointer drag‑and‑drop with threshold
-- **Status:** pending
+- **Status:** done
 - **Covers:** AC‑6
 - **Files:** `ChessBoard.tsx`
 - **Change:** Pointermove logic, ghost element, threshold check, attempt move on drop.
 - **Verify:** Integration tests simulate drag and confirm move attempt.
 
 ### T-05: Implement pawn promotion picker
-- **Status:** pending
+- **Status:** done
 - **Covers:** AC‑9
 - **Files:** `PromotionPicker.tsx`, `ChessBoard.tsx`
 - **Change:** Render modal with piece options; keyboard navigation.
 - **Verify:** Accessibility tests ensure focus trapping.
 
 ### T-06: Implement optimistic preview and rollback logic
-- **Status:** pending
+- **Status:** done
 - **Covers:** AC‑10
 - **Files:** `ChessBoard.tsx`
 - **Change:** Render preview snapshot, compare with parent canonical snapshot, rollback with reduced‑motion.
 - **Verify:** Unit tests simulate parent rejection.
 
 ### T-07: Implement ARIA labels and accessibility features
-- **Status:** pending
+- **Status:** done
 - **Covers:** AC‑8
 - **Files:** `ChessBoard.tsx`
 - **Change:** Add aria-label per square, aria-live announcements, focus ring.
@@ -135,14 +135,14 @@ flowchart TD
 - **Verify:** Unit tests confirm mock API.
 
 ### T-09: Wire board to real logic core (future plan)
-- **Status:** pending
+- **Status:** deferred — moved to Wave 3 plan
 - **Covers:** AC‑4
 - **Files:** None yet
 - **Change:** Import `src/domain/chess/index.ts` once available.
 - **Verify:** N/A.
 
 ### T-10: Write unit and component tests
-- **Status:** pending
+- **Status:** done
 - **Covers:** All AC‑1…AC‑10
 - **Files:** `src/components/chess-board/__tests__/ChessBoard.test.tsx`
 - **Change:** Vitest + React Testing Library + axe-core.
