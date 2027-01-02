@@ -4,7 +4,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Chess, type Square } from "chess.js";
-import { ArrowLeft, Check, Clock, Copy, Mic, MicOff, Music, Play, Video, VideoOff, Volume2, VolumeX } from "lucide-react";
+import { ArrowLeft, Check, Clock, Copy, MessageCircle, Mic, MicOff, Music, Play, Video, VideoOff, Volume2, VolumeX } from "lucide-react";
 import { ChessBoard } from "@/components/ChessBoard";
 import { getPokemonName, getPokemonSpriteUrl } from "@/lib/pokemon";
 import {
@@ -52,6 +52,12 @@ function GameRoomContent() {
   const [cameraEnabled, setCameraEnabled] = useState(false);
   const [cameraMuted, setCameraMuted] = useState(false);
   const [voiceStatus, setVoiceStatus] = useState("Voice Chat");
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatDraft, setChatDraft] = useState("");
+  const [chatUnread, setChatUnread] = useState(0);
+  const [chatMessages, setChatMessages] = useState<
+    Array<{ id: string; senderId: string; text: string; sentAt: number }>
+  >([]);
   const [presentPlayerIds, setPresentPlayerIds] = useState<string[]>([]);
   const [showMatchControls, setShowMatchControls] = useState(false);
   const [attackCutScene, setAttackCutScene] = useState<{
@@ -62,6 +68,7 @@ function GameRoomContent() {
   const moveInFlightRef = useRef(false);
   const startInFlightRef = useRef(false);
   const bothPlayersJoinedRef = useRef(false);
+  const gameRef = useRef<GameRecord | null>(null);
   const localVoiceStreamRef = useRef<MediaStream | null>(null);
   const peerConnectionRef = useRef<RTCPeerConnection | null>(null);
   const remoteAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -71,6 +78,7 @@ function GameRoomContent() {
   const channelRef = useRef<ReturnType<
     ReturnType<typeof getSupabaseClient>["channel"]
   > | null>(null);
+  const chatOpenRef = useRef(false);
 
   useEffect(() => {
     return () => {
@@ -119,7 +127,9 @@ function GameRoomContent() {
         bothPlayersJoinedRef.current = Boolean(
           data.white_player_id && data.black_player_id
         );
-        setGame(data as GameRecord);
+        const loadedGame = data as GameRecord;
+        gameRef.current = loadedGame;
+        setGame(loadedGame);
       }
       setIsLoading(false);
     }
@@ -153,6 +163,7 @@ function GameRoomContent() {
             );
           }
           bothPlayersJoinedRef.current = nextBothJoined;
+          gameRef.current = nextGame;
           setGame(nextGame);
           const capture = nextGame.last_move;
           if (
@@ -189,6 +200,39 @@ function GameRoomContent() {
       })
       .on("broadcast", { event: "voice_signal" }, ({ payload }) => {
         voiceSignalHandlerRef.current?.(payload as Record<string, unknown>);
+      })
+      .on("broadcast", { event: "chat_message" }, ({ payload }) => {
+        const message = payload as {
+          from?: string;
+          to?: string;
+          text?: string;
+          sentAt?: number;
+        };
+        if (
+          !playerId ||
+          !gameRef.current ||
+          message.to !== playerId ||
+          typeof message.from !== "string" ||
+          (message.from !== gameRef.current.white_player_id &&
+            message.from !== gameRef.current.black_player_id) ||
+          message.from === playerId ||
+          typeof message.text !== "string"
+        ) {
+          return;
+        }
+        const senderId = message.from;
+        const text = message.text.trim().slice(0, 300);
+        if (!text) return;
+        setChatMessages((current) => [
+          ...current.slice(-49),
+          {
+            id: `${message.sentAt ?? Date.now()}-${senderId}`,
+            senderId,
+            text,
+            sentAt: message.sentAt ?? Date.now(),
+          },
+        ]);
+        setChatUnread((current) => (chatOpenRef.current ? current : current + 1));
       })
       .subscribe(async (status) => {
         if (status === "SUBSCRIBED" && playerId) {
@@ -436,6 +480,41 @@ function GameRoomContent() {
     if (!game || !playerColor) return null;
     return playerColor === "w" ? game.black_player_id : game.white_player_id;
   }, [game, playerColor]);
+
+  const sendChatMessage = () => {
+    const text = chatDraft.trim().slice(0, 300);
+    if (!text || !playerId || !opponentId || !playerColor) return;
+    const sentAt = Date.now();
+    void channelRef.current?.send({
+      type: "broadcast",
+      event: "chat_message",
+      payload: {
+        from: playerId,
+        to: opponentId,
+        text,
+        sentAt,
+      },
+    });
+    setChatMessages((current) => [
+      ...current.slice(-49),
+      {
+        id: `${sentAt}-${playerId}`,
+        senderId: playerId,
+        text,
+        sentAt,
+      },
+    ]);
+    setChatDraft("");
+  };
+
+  const toggleChat = () => {
+    setChatOpen((current) => {
+      const next = !current;
+      chatOpenRef.current = next;
+      if (next) setChatUnread(0);
+      return next;
+    });
+  };
 
   const opponentLeft = Boolean(
     game &&
@@ -785,6 +864,102 @@ function GameRoomContent() {
   return (
     <main className="relative min-h-screen w-full overflow-x-hidden bg-[#f5f5f7] px-2 py-2 text-[#1d1d1f] sm:px-3 sm:py-3 lg:px-4">
       <audio ref={remoteAudioRef} autoPlay playsInline />
+      {playerColor && (
+        <>
+          {chatOpen && (
+            <section
+              aria-label="Player chat"
+              className="fixed bottom-[4.25rem] right-3 z-50 flex h-[21rem] w-[calc(100vw-1.5rem)] max-w-[22rem] flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-950 text-slate-100 shadow-2xl"
+            >
+              <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
+                <div>
+                  <h2 className="text-sm font-bold">Trainer Chat</h2>
+                  <p className="text-[11px] text-slate-400">
+                    {bothPlayersJoined ? `Private with ${oppDisplayName}` : "Waiting for a rival"}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={toggleChat}
+                  className="rounded-lg px-2 py-1 text-lg text-slate-400 transition hover:bg-slate-800 hover:text-white"
+                  aria-label="Close chat"
+                >
+                  ×
+                </button>
+              </div>
+
+              <div className="flex-1 space-y-2 overflow-y-auto px-3 py-3">
+                {chatMessages.length === 0 ? (
+                  <p className="py-8 text-center text-xs text-slate-500">
+                    No messages yet.
+                  </p>
+                ) : (
+                  chatMessages.map((message) => {
+                    const mine = message.senderId === playerId;
+                    return (
+                      <div
+                        key={message.id}
+                        className={`flex ${mine ? "justify-end" : "justify-start"}`}
+                      >
+                        <div
+                          className={`max-w-[82%] rounded-2xl px-3 py-2 text-xs leading-5 ${
+                            mine
+                              ? "rounded-br-sm bg-sky-600 text-white"
+                              : "rounded-bl-sm bg-slate-800 text-slate-100"
+                          }`}
+                        >
+                          {message.text}
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  sendChatMessage();
+                }}
+                className="flex gap-2 border-t border-slate-800 p-2"
+              >
+                <input
+                  value={chatDraft}
+                  onChange={(event) => setChatDraft(event.target.value)}
+                  maxLength={300}
+                  disabled={!bothPlayersJoined}
+                  placeholder={
+                    bothPlayersJoined ? "Message your rival…" : "Waiting for rival…"
+                  }
+                  className="min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white outline-none placeholder:text-slate-500 focus:border-sky-400"
+                />
+                <button
+                  type="submit"
+                  disabled={!bothPlayersJoined || !chatDraft.trim()}
+                  className="rounded-xl bg-sky-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-sky-500 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Send
+                </button>
+              </form>
+            </section>
+          )}
+
+          <button
+            type="button"
+            onClick={toggleChat}
+            className="fixed bottom-3 right-3 z-40 inline-flex min-h-11 items-center gap-2 rounded-full border border-slate-700 bg-slate-950 px-4 py-2 text-xs font-bold text-white shadow-2xl transition hover:border-sky-400"
+            aria-expanded={chatOpen}
+          >
+            <MessageCircle className="h-4 w-4 text-sky-300" />
+            Chat
+            {chatUnread > 0 && (
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] text-white">
+                {chatUnread > 9 ? "9+" : chatUnread}
+              </span>
+            )}
+          </button>
+        </>
+      )}
       {cameraEnabled && (
         <div className="pointer-events-none fixed bottom-3 right-3 z-50 hidden items-end gap-2 md:flex">
           <video
