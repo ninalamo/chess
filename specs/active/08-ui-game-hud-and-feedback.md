@@ -1,20 +1,20 @@
 ---
 slug: 08-ui-game-hud-and-feedback
-status: in-progress
+status: implemented
 sub-status:
   plan-01/T-01: done
   plan-01/T-02: done
   plan-01/T-03: done
   plan-01/T-04: done
   plan-01/T-05: done
-  plan-01/T-06: pending
-  plan-01/T-07: pending
-  plan-01/T-08: pending
-  plan-01/T-09: pending
-  plan-01/T-10: pending
-  plan-01/T-11: pending
-  plan-01/T-12: pending
-updated: 2027-01-01
+  plan-01/T-06: done
+  plan-01/T-07: done
+  plan-01/T-08: done
+  plan-01/T-09: done
+  plan-01/T-10: done
+  plan-01/T-11: done
+  plan-01/T-12: done
+updated: 2027-01-02
 version: 0.1.0
 ---
 
