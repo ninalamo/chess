@@ -472,7 +472,7 @@ function GameRoomContent() {
 
   if (game.status !== "waiting" && game.status !== "active") {
     return (
-      <main className="relative flex min-h-screen w-full items-center justify-center bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 p-6 text-center text-slate-100">
+      <main className="relative flex min-h-screen w-full items-center justify-center bg-slate-950 p-6 text-center text-slate-100">
         <div className="w-full max-w-md rounded-2xl border border-slate-700/80 bg-slate-900/80 p-8 shadow-2xl">
           <h1 className="text-2xl font-extrabold text-amber-300">
             Arena Closed
@@ -486,7 +486,7 @@ function GameRoomContent() {
           </p>
           <Link
             href="/"
-            className="mt-6 inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-500 px-5 py-2.5 text-sm font-bold text-white shadow-lg transition hover:from-red-500 hover:to-rose-400"
+            className="mt-6 inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-5 py-2.5 text-sm font-bold text-white shadow-lg transition hover:bg-red-500"
           >
             <ArrowLeft className="h-4 w-4" />
             Back to Lobby
@@ -523,16 +523,7 @@ function GameRoomContent() {
     (oppColor === "w" ? "Trainer White" : "Trainer Black");
 
   return (
-    <main className="relative min-h-screen w-full overflow-x-hidden bg-[radial-gradient(circle_at_50%_0%,rgba(59,130,246,0.38),transparent_28%),linear-gradient(145deg,#071b3d_0%,#172554_42%,#020617_100%)] px-4 py-6 text-slate-100 sm:px-6 sm:py-8">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-[38%] opacity-30"
-        style={{
-          backgroundImage:
-            "linear-gradient(90deg,rgba(255,255,255,.06)_1px,transparent_1px),linear-gradient(rgba(255,255,255,.06)_1px,transparent_1px)",
-          backgroundSize: "3rem 3rem",
-        }}
-      />
+    <main className="relative min-h-screen w-full overflow-x-hidden bg-[#172554] px-2 py-3 text-slate-100 sm:px-6 sm:py-8">
       {/* Stadium spotlights */}
       <div
         aria-hidden="true"
@@ -549,16 +540,16 @@ function GameRoomContent() {
       <div className="relative mx-auto flex w-full max-w-[120rem] flex-col gap-4">
         {/* Stadium scoreboard header */}
         <div className="flex items-center justify-center">
-          <div className="inline-flex items-center gap-3 rounded-xl border-2 border-slate-200/90 bg-gradient-to-r from-red-600 via-slate-950 to-blue-700 px-5 py-2 text-[11px] font-extrabold uppercase tracking-[0.22em] text-white shadow-[0_8px_30px_rgba(0,0,0,0.55)]">
+          <div className="inline-flex items-center gap-2 rounded-xl border-2 border-slate-200/90 bg-blue-700 px-3 py-2 text-[9px] font-extrabold uppercase tracking-[0.14em] text-white shadow-[0_8px_30px_rgba(0,0,0,0.55)] sm:gap-3 sm:px-5 sm:text-[11px] sm:tracking-[0.22em]">
             <span className="h-2.5 w-2.5 rounded-full bg-amber-300 shadow-[0_0_10px_rgba(252,211,77,0.95)]" />
             Pokémon Gym Stadium
-            <span className="rounded bg-white px-1.5 py-0.5 text-[9px] tracking-widest text-slate-950">
+            <span className="hidden rounded bg-white px-1.5 py-0.5 text-[9px] tracking-widest text-slate-950 sm:inline">
               Live
             </span>
           </div>
         </div>
         {/* Top bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-800 bg-slate-900/75 px-4 py-2.5 backdrop-blur">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-800 bg-slate-900/75 px-2 py-2 backdrop-blur sm:px-4 sm:py-2.5">
           <Link
             href="/"
             className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-300 transition hover:text-amber-300"
@@ -654,7 +645,7 @@ function GameRoomContent() {
 
         {/* Status banner */}
         <div
-          className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-3 text-sm font-semibold shadow-md ${
+          className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-2 py-2.5 text-xs font-semibold shadow-md sm:px-4 sm:py-3 sm:text-sm ${
             chessInstance.inCheck() && game.status === "active"
               ? "border-red-500/60 bg-red-950/70 text-red-200"
               : "border-slate-700/80 bg-slate-900/80 text-white"
@@ -742,7 +733,7 @@ function GameRoomContent() {
                   type="button"
                   onClick={handleStartGame}
                   disabled={!bothPlayersJoined}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-500 px-4 py-2 text-sm font-bold text-white shadow-lg shadow-red-900/40 transition hover:from-red-500 hover:to-rose-400 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-4 py-2 text-sm font-bold text-white shadow-lg shadow-red-900/40 transition hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Play className="h-4 w-4" />
                   Start Game
@@ -764,8 +755,8 @@ function GameRoomContent() {
         )}
 
         {/* Gym Battle Court: Opponent HUD + Board + Player HUD */}
-        <div className="relative flex flex-col gap-3 rounded-[2rem] border-2 border-slate-200/90 bg-[linear-gradient(145deg,rgba(30,64,175,0.92),rgba(15,23,42,0.96)_55%,rgba(30,64,175,0.92))] p-3 shadow-[0_0_0_5px_rgba(220,38,38,0.42),0_24px_70px_rgba(0,0,0,0.72)] backdrop-blur sm:p-5">
-          <div className="pointer-events-none absolute inset-x-16 top-0 h-1 rounded-b-full bg-gradient-to-r from-red-500 via-amber-300 to-blue-500 shadow-[0_0_16px_rgba(252,211,77,0.7)]" />
+        <div className="relative flex flex-col gap-2 rounded-2xl border-2 border-slate-200/90 bg-slate-900 p-2 shadow-[0_0_0_3px_rgba(220,38,38,0.42),0_24px_70px_rgba(0,0,0,0.72)] sm:gap-3 sm:rounded-[2rem] sm:p-5 sm:shadow-[0_0_0_5px_rgba(220,38,38,0.42),0_24px_70px_rgba(0,0,0,0.72)]">
+          <div className="pointer-events-none absolute inset-x-16 top-0 h-1 rounded-b-full bg-amber-300 shadow-[0_0_16px_rgba(252,211,77,0.7)]" />
           <div className="pointer-events-none absolute left-3 top-1/2 hidden -translate-y-1/2 flex-col gap-2 md:flex">
             {Array.from({ length: 6 }).map((_, index) => (
               <span key={index} className="h-1.5 w-1.5 rounded-full bg-white/70 shadow-[0_0_7px_rgba(255,255,255,0.8)]" />
@@ -783,8 +774,8 @@ function GameRoomContent() {
           <div
             className={`mt-5 flex items-center justify-between gap-3 rounded-2xl border-2 px-3.5 py-2 transition ${
               isOppTurn
-                ? "border-amber-300 bg-[linear-gradient(90deg,rgba(251,191,36,0.24),rgba(15,23,42,0.94))] shadow-[0_0_24px_rgba(251,191,36,0.28)]"
-                : "border-red-400/50 bg-[linear-gradient(90deg,rgba(220,38,38,0.18),rgba(15,23,42,0.94))]"
+                ? "border-amber-300 bg-amber-950/80 shadow-[0_0_24px_rgba(251,191,36,0.28)]"
+                : "border-red-400/50 bg-slate-900"
             }`}
           >
             <div className="flex items-center gap-2.5">
@@ -795,7 +786,7 @@ function GameRoomContent() {
                 className="h-10 w-10 rounded-full border border-slate-700 bg-slate-800 object-contain p-0.5"
               />
               <div>
-                <p className="text-xs font-extrabold uppercase tracking-wider text-white">
+                <p className="max-w-[9rem] truncate text-[11px] font-extrabold uppercase tracking-wider text-white sm:max-w-none sm:text-xs">
                   {oppDisplayName}
                 </p>
                 <p className="text-[11px] text-slate-400">
@@ -831,8 +822,8 @@ function GameRoomContent() {
           <div
             className={`flex items-center justify-between gap-3 rounded-2xl border-2 px-3.5 py-2 transition ${
               isMyTurn
-                ? "border-emerald-300 bg-[linear-gradient(90deg,rgba(16,185,129,0.22),rgba(15,23,42,0.94))] shadow-[0_0_24px_rgba(16,185,129,0.28)]"
-                : "border-blue-400/50 bg-[linear-gradient(90deg,rgba(59,130,246,0.18),rgba(15,23,42,0.94))]"
+                ? "border-emerald-300 bg-emerald-950/80 shadow-[0_0_24px_rgba(16,185,129,0.28)]"
+                : "border-blue-400/50 bg-slate-900"
             }`}
           >
             <div className="flex items-center gap-2.5">
@@ -843,7 +834,7 @@ function GameRoomContent() {
                 className="h-10 w-10 rounded-full border border-slate-700 bg-slate-800 object-contain p-0.5"
               />
               <div>
-                <p className="text-xs font-extrabold uppercase tracking-wider text-white">
+                <p className="max-w-[9rem] truncate text-[11px] font-extrabold uppercase tracking-wider text-white sm:max-w-none sm:text-xs">
                   {myDisplayName} (You)
                 </p>
                 <p className="text-[11px] text-slate-400">

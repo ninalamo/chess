@@ -112,10 +112,10 @@ export function ChessBoard({
   };
 
   return (
-    <div className="mx-auto w-full max-w-[min(72vh,72rem)] select-none">
-      <div className="relative rounded-[2.25rem] border-2 border-slate-200/90 bg-gradient-to-b from-slate-100 via-slate-300 to-slate-100 p-2 shadow-[0_0_0_6px_rgba(37,99,235,0.42),0_0_0_10px_rgba(220,38,38,0.72),0_24px_60px_rgba(0,0,0,0.72)] sm:p-3">
-        <div className="pointer-events-none absolute inset-x-[12%] top-0 h-1 rounded-b-full bg-gradient-to-r from-red-500 via-white to-blue-500 shadow-[0_0_12px_rgba(255,255,255,0.9)]" />
-        <div className="pointer-events-none absolute inset-x-[12%] bottom-0 h-1 rounded-t-full bg-gradient-to-r from-blue-500 via-white to-red-500" />
+    <div className="mx-auto w-full max-w-[calc(100vw-2.5rem)] select-none sm:max-w-[min(72vh,72rem)]">
+      <div className="relative rounded-2xl border-2 border-slate-200/90 bg-slate-200 p-1.5 shadow-[0_0_0_3px_rgba(37,99,235,0.42),0_0_0_6px_rgba(220,38,38,0.72),0_18px_44px_rgba(0,0,0,0.72)] sm:rounded-[2.25rem] sm:p-3 sm:shadow-[0_0_0_6px_rgba(37,99,235,0.42),0_0_0_10px_rgba(220,38,38,0.72),0_24px_60px_rgba(0,0,0,0.72)]">
+        <div className="pointer-events-none absolute inset-x-[12%] top-0 h-1 rounded-b-full bg-red-500 shadow-[0_0_12px_rgba(255,255,255,0.9)]" />
+        <div className="pointer-events-none absolute inset-x-[12%] bottom-0 h-1 rounded-t-full bg-blue-500" />
         <div className="pointer-events-none absolute -left-1 top-1/2 hidden -translate-x-full -translate-y-1/2 flex-col gap-1 sm:flex">
           {Array.from({ length: 5 }).map((_, index) => (
             <span key={index} className="h-2 w-2 rounded-full bg-amber-300 shadow-[0_0_8px_rgba(252,211,77,0.9)]" />
@@ -149,9 +149,7 @@ export function ChessBoard({
               lastMove?.from === square || lastMove?.to === square;
             const isChecked = checkedKingSquare === square;
 
-            let bgClass = isLight
-              ? "bg-[linear-gradient(135deg,#f8fafc,#dbeafe)]"
-              : "bg-[linear-gradient(135deg,#2563eb,#1e40af)]";
+            let bgClass = isLight ? "bg-[#dbeafe]" : "bg-[#2563eb]";
             if (isLastMove) {
               bgClass = isLight ? "bg-red-100" : "bg-red-500/80";
             }
@@ -240,7 +238,7 @@ export function ChessBoard({
                       draggable={false}
                     />
                     <span
-                      className={`pointer-events-none absolute bottom-0.5 left-0.5 rounded px-1 py-0.5 text-[10px] font-extrabold leading-none shadow ${badgeClass}`}
+                      className={`pointer-events-none absolute bottom-0.5 left-0.5 rounded px-0.5 py-0.5 text-[8px] font-extrabold leading-none shadow sm:px-1 sm:text-[10px] ${badgeClass}`}
                     >
                       {PIECE_META[piece.type as PieceKey].shortLabel}
                     </span>
@@ -253,11 +251,11 @@ export function ChessBoard({
 
         {attackCutScene && (
           <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center overflow-hidden rounded-[1.25rem] bg-slate-950/55 backdrop-blur-[2px]">
-            <div className="absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-red-600/70 via-red-500/25 to-transparent animate-cutscene-slash-left" />
-            <div className="absolute inset-y-0 right-0 w-1/2 bg-gradient-to-l from-blue-600/70 via-blue-500/25 to-transparent animate-cutscene-slash-right" />
+            <div className="absolute inset-y-0 left-0 w-1/2 bg-red-600/60 animate-cutscene-slash-left" />
+            <div className="absolute inset-y-0 right-0 w-1/2 bg-blue-600/60 animate-cutscene-slash-right" />
             <div className="absolute left-1/2 top-1/2 h-1 w-[115%] -translate-x-1/2 -translate-y-1/2 rotate-[-8deg] bg-amber-200 shadow-[0_0_18px_rgba(253,224,71,0.95),0_0_40px_rgba(248,113,113,0.75)] animate-cutscene-flash" />
             <div className="relative flex w-[92%] items-center justify-between px-2">
-              <div className="flex w-[42%] animate-cutscene-attacker items-center justify-center rounded-full border-2 border-red-300/80 bg-[radial-gradient(circle,#fff7ed_0%,#dc2626_55%,#450a0a_100%)] p-1 shadow-[0_0_30px_rgba(248,113,113,0.85)]">
+              <div className="flex w-[42%] animate-cutscene-attacker items-center justify-center rounded-full border-2 border-red-300/80 bg-red-200 p-1 shadow-[0_0_30px_rgba(248,113,113,0.85)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={getPokemonSpriteUrl(attackCutScene.attackerPokemonId)}
@@ -268,7 +266,7 @@ export function ChessBoard({
               <div className="absolute left-1/2 z-10 -translate-x-1/2 rounded-full border-2 border-amber-200 bg-slate-950 px-3 py-1 text-[10px] font-black uppercase tracking-[0.24em] text-amber-300 shadow-[0_0_18px_rgba(252,211,77,0.8)] animate-cutscene-impact">
                 Critical!
               </div>
-              <div className="flex w-[42%] animate-cutscene-defender items-center justify-center rounded-full border-2 border-blue-300/80 bg-[radial-gradient(circle,#eff6ff_0%,#2563eb_55%,#172554_100%)] p-1 shadow-[0_0_30px_rgba(96,165,250,0.85)]">
+              <div className="flex w-[42%] animate-cutscene-defender items-center justify-center rounded-full border-2 border-blue-300/80 bg-blue-200 p-1 shadow-[0_0_30px_rgba(96,165,250,0.85)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={getPokemonSpriteUrl(attackCutScene.defenderPokemonId)}
