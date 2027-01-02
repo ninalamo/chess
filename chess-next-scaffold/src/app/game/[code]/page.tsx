@@ -45,6 +45,7 @@ function GameRoomContent() {
   const [timerEnabled, setTimerEnabled] = useState(true);
   const [secondsLeft, setSecondsLeft] = useState(TURN_SECONDS);
   const [inGracePeriod, setInGracePeriod] = useState(false);
+  const [autoMoveNotice, setAutoMoveNotice] = useState<string | null>(null);
   const [presentPlayerIds, setPresentPlayerIds] = useState<string[]>([]);
   const [showMatchControls, setShowMatchControls] = useState(false);
   const [attackCutScene, setAttackCutScene] = useState<{
@@ -254,9 +255,19 @@ function GameRoomContent() {
     }
   };
 
-  const handleMove = async (from: string, to: string, promotion?: string) => {
+  const handleMove = async (
+    from: string,
+    to: string,
+    promotion?: string,
+    reason?: "timeout"
+  ) => {
     if (!game || !isMyTurn || moveInFlightRef.current) return;
     moveInFlightRef.current = true;
+    if (reason === "timeout") {
+      setAutoMoveNotice(
+        `Random move played: the ${TURN_SECONDS}-second turn timer and ${GRACE_SECONDS}-second grace period expired. A random legal move was selected for ${playerColor === "w" ? "White" : "Black"}.`
+      );
+    }
     setError(null);
 
     const nextChess = new Chess(game.fen);
@@ -440,9 +451,18 @@ function GameRoomContent() {
     if (legalMoves.length === 0) return;
 
     const pick = legalMoves[Math.floor(Math.random() * legalMoves.length)];
-    void handleMove(pick.from, pick.to, pick.promotion);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void handleMove(pick.from, pick.to, pick.promotion, "timeout");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [game, timerEnabled, isMyTurn, inGracePeriod, secondsLeft]);
+
+  useEffect(() => {
+    if (!autoMoveNotice) return;
+    const timeout = window.setTimeout(() => {
+      setAutoMoveNotice(null);
+    }, 7000);
+    return () => window.clearTimeout(timeout);
+  }, [autoMoveNotice]);
 
   if (isLoading) {
     return (
@@ -690,6 +710,17 @@ function GameRoomContent() {
             {isMyTurn
               ? `Time's up! You have ${secondsLeft}s left before a random move is played for you.`
               : `Opponent's time is up — ${secondsLeft}s grace period remaining.`}
+          </div>
+        )}
+
+        {autoMoveNotice && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="rounded-xl border border-amber-400/50 bg-amber-950/80 px-4 py-3 text-center text-xs font-semibold leading-5 text-amber-100 shadow-lg"
+          >
+            <span className="mr-1.5 font-black text-amber-300">Auto-move:</span>
+            {autoMoveNotice}
           </div>
         )}
 
