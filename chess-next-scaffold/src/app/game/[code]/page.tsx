@@ -503,36 +503,13 @@ function GameRoomContent() {
     (oppColor === "w" ? "Trainer White" : "Trainer Black");
 
   return (
-    <main className="relative min-h-screen w-full overflow-x-hidden bg-[#172554] px-2 py-2 text-slate-100 sm:px-3 sm:py-3 lg:px-4">
-      {/* Stadium spotlights */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-32 left-[12%] h-[32rem] w-72 -rotate-12 rounded-full bg-red-500/25 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-32 right-[12%] h-[32rem] w-72 rotate-12 rounded-full bg-blue-300/20 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-[35%] h-[42rem] w-[42rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/5 bg-blue-500/10 blur-2xl"
-      />
+    <main className="relative min-h-screen w-full overflow-x-hidden bg-[#f5f5f7] px-2 py-2 text-[#1d1d1f] sm:px-3 sm:py-3 lg:px-4">
       <div className="relative mx-auto flex w-full max-w-none flex-col gap-2 sm:gap-3">
-        {/* Stadium scoreboard header */}
-        <div className="flex items-center justify-center">
-          <div className="inline-flex items-center gap-2 rounded-xl border-2 border-slate-200/90 bg-blue-700 px-3 py-2 text-[9px] font-extrabold uppercase tracking-[0.14em] text-white shadow-[0_8px_30px_rgba(0,0,0,0.55)] sm:gap-3 sm:px-5 sm:text-[11px] sm:tracking-[0.22em]">
-            <span className="h-2.5 w-2.5 rounded-full bg-amber-300 shadow-[0_0_10px_rgba(252,211,77,0.95)]" />
-            Pokémon Gym Stadium
-            <span className="hidden rounded bg-white px-1.5 py-0.5 text-[9px] tracking-widest text-slate-950 sm:inline">
-              Live
-            </span>
-          </div>
-        </div>
         {/* Compact floating match controls */}
-        <div className="sticky top-2 z-40 flex items-center justify-between gap-2 rounded-2xl border border-slate-700/80 bg-slate-950/90 px-2 py-2 shadow-lg backdrop-blur sm:px-3">
+        <div className="sticky top-2 z-40 flex items-center justify-between gap-2 rounded-[1.25rem] border border-white/80 bg-white/85 px-3 py-2 shadow-[0_8px_30px_rgba(15,23,42,0.08)] backdrop-blur-xl sm:px-4">
           <Link
             href="/"
-            className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-slate-300 transition hover:text-amber-300 sm:text-sm"
+            className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-slate-600 transition hover:text-[#1d1d1f] sm:text-sm"
           >
             <ArrowLeft className="h-4 w-4" />
             Lobby
@@ -741,10 +718,10 @@ function GameRoomContent() {
         <div className="relative flex flex-col gap-3">
           {/* Opponent Trainer Battle Card */}
           <div
-            className={`flex items-center justify-between gap-3 rounded-2xl border-2 px-3.5 py-2 transition ${
+            className={`flex items-center justify-between gap-3 rounded-[1.25rem] border px-3.5 py-2.5 transition ${
               isOppTurn
-                ? "border-amber-300 bg-amber-950/80 shadow-[0_0_24px_rgba(251,191,36,0.28)]"
-                : "border-red-400/50 bg-slate-900"
+                ? "border-[#FFCB05] bg-white shadow-[0_8px_24px_rgba(251,191,36,0.16)]"
+                : "border-slate-200 bg-white"
             }`}
           >
             <div className="flex items-center gap-2.5">
@@ -755,7 +732,7 @@ function GameRoomContent() {
                 className="h-10 w-10 rounded-full border border-slate-700 bg-slate-800 object-contain p-0.5"
               />
               <div>
-                <p className="max-w-[9rem] truncate text-[11px] font-extrabold uppercase tracking-wider text-white sm:max-w-none sm:text-xs">
+                <p className="max-w-[9rem] truncate text-[11px] font-bold text-[#1d1d1f] sm:max-w-none sm:text-xs">
                   {oppDisplayName}
                 </p>
                 <p className="text-[11px] text-slate-400">
@@ -789,10 +766,10 @@ function GameRoomContent() {
 
           {/* Player Trainer Battle Card */}
           <div
-            className={`flex items-center justify-between gap-3 rounded-2xl border-2 px-3.5 py-2 transition ${
+            className={`flex items-center justify-between gap-3 rounded-[1.25rem] border px-3.5 py-2.5 transition ${
               isMyTurn
-                ? "border-emerald-300 bg-emerald-950/80 shadow-[0_0_24px_rgba(16,185,129,0.28)]"
-                : "border-blue-400/50 bg-slate-900"
+                ? "border-[#4DAD5B] bg-white shadow-[0_8px_24px_rgba(77,173,91,0.14)]"
+                : "border-slate-200 bg-white"
             }`}
           >
             <div className="flex items-center gap-2.5">
@@ -803,7 +780,7 @@ function GameRoomContent() {
                 className="h-10 w-10 rounded-full border border-slate-700 bg-slate-800 object-contain p-0.5"
               />
               <div>
-                <p className="max-w-[9rem] truncate text-[11px] font-extrabold uppercase tracking-wider text-white sm:max-w-none sm:text-xs">
+                <p className="max-w-[9rem] truncate text-[11px] font-bold text-[#1d1d1f] sm:max-w-none sm:text-xs">
                   {myDisplayName} (You)
                 </p>
                 <p className="text-[11px] text-slate-400">
