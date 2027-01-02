@@ -93,6 +93,32 @@ export default function HomePage() {
     }
   };
 
+  const handleLeaveActiveGame = async () => {
+    if (!activeGame || activeGame.isHost) return;
+    setError(null);
+    setIsBusy(true);
+    try {
+      const response = await fetch("/api/games", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ action: "leave", gameId: activeGame.id }),
+      });
+      const result = (await response.json()) as { error?: string };
+      if (!response.ok) {
+        setError(result.error ?? "Could not leave game.");
+        return;
+      }
+      setActiveGame(null);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Could not leave game. Try again."
+      );
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
   const handleHostGame = async () => {
     setError(null);
     setIsBusy(true);
@@ -215,7 +241,7 @@ export default function HomePage() {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              {activeGame.isHost && (
+              {activeGame.isHost ? (
                 <button
                   type="button"
                   onClick={handleEndActiveGame}
@@ -223,6 +249,15 @@ export default function HomePage() {
                   className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#f5f5f7] px-4 text-sm font-bold text-slate-700 disabled:opacity-50"
                 >
                   End Game
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleLeaveActiveGame}
+                  disabled={isBusy}
+                  className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#f5f5f7] px-4 text-sm font-bold text-slate-700 disabled:opacity-50"
+                >
+                  Leave Game
                 </button>
               )}
               <Link

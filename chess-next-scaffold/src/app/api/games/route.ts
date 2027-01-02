@@ -290,6 +290,33 @@ export async function POST(request: NextRequest) {
       return Response.json({ success: true });
     }
 
+    if (action === "leave") {
+      const gameId = typeof body.gameId === "string" ? body.gameId : "";
+      const { data: game, error } = await supabase
+        .from("games")
+        .select("id, status, white_player_id, black_player_id")
+        .eq("id", gameId)
+        .maybeSingle();
+      if (error || !game) return jsonError("Room not found", 404);
+      if (game.white_player_id === playerId) {
+        return jsonError("The host cannot leave with Leave Game", 403);
+      }
+      if (game.black_player_id !== playerId) {
+        return jsonError("You are not seated in this room", 403);
+      }
+
+      const { data: updated, error: updateError } = await supabase
+        .from("games")
+        .update({ black_player_id: null, status: "waiting" })
+        .eq("id", gameId)
+        .eq("black_player_id", playerId)
+        .select("id")
+        .maybeSingle();
+      if (updateError) return jsonError("Could not leave game", 500);
+      if (!updated) return jsonError("Seat changed; retry", 409);
+      return Response.json({ success: true });
+    }
+
     if (action === "move") {
       const gameId = typeof body.gameId === "string" ? body.gameId : "";
       const from = typeof body.from === "string" ? body.from : "";
