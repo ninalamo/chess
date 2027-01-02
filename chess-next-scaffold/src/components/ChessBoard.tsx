@@ -14,6 +14,10 @@ interface ChessBoardProps {
   blackConfig: PieceConfig;
   lastMove: LastMove | null;
   onMove: (from: string, to: string, promotion?: string) => void;
+  attackCutScene?: {
+    attackerPokemonId: number;
+    defenderPokemonId: number;
+  } | null;
 }
 
 const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"];
@@ -29,6 +33,7 @@ export function ChessBoard({
   blackConfig,
   lastMove,
   onMove,
+  attackCutScene,
 }: ChessBoardProps) {
   const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
   const [pendingPromotion, setPendingPromotion] = useState<{
@@ -244,6 +249,35 @@ export function ChessBoard({
               </button>
             );
           })
+        )}
+
+        {attackCutScene && (
+          <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center overflow-hidden rounded-[1.25rem] bg-slate-950/55 backdrop-blur-[2px]">
+            <div className="absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-red-600/70 via-red-500/25 to-transparent animate-cutscene-slash-left" />
+            <div className="absolute inset-y-0 right-0 w-1/2 bg-gradient-to-l from-blue-600/70 via-blue-500/25 to-transparent animate-cutscene-slash-right" />
+            <div className="absolute left-1/2 top-1/2 h-1 w-[115%] -translate-x-1/2 -translate-y-1/2 rotate-[-8deg] bg-amber-200 shadow-[0_0_18px_rgba(253,224,71,0.95),0_0_40px_rgba(248,113,113,0.75)] animate-cutscene-flash" />
+            <div className="relative flex w-[92%] items-center justify-between px-2">
+              <div className="flex w-[42%] animate-cutscene-attacker items-center justify-center rounded-full border-2 border-red-300/80 bg-[radial-gradient(circle,#fff7ed_0%,#dc2626_55%,#450a0a_100%)] p-1 shadow-[0_0_30px_rgba(248,113,113,0.85)]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={getPokemonSpriteUrl(attackCutScene.attackerPokemonId)}
+                  alt={getPokemonName(attackCutScene.attackerPokemonId)}
+                  className="h-24 w-24 object-contain drop-shadow-[0_12px_12px_rgba(15,23,42,0.65)] sm:h-32 sm:w-32"
+                />
+              </div>
+              <div className="absolute left-1/2 z-10 -translate-x-1/2 rounded-full border-2 border-amber-200 bg-slate-950 px-3 py-1 text-[10px] font-black uppercase tracking-[0.24em] text-amber-300 shadow-[0_0_18px_rgba(252,211,77,0.8)] animate-cutscene-impact">
+                Critical!
+              </div>
+              <div className="flex w-[42%] animate-cutscene-defender items-center justify-center rounded-full border-2 border-blue-300/80 bg-[radial-gradient(circle,#eff6ff_0%,#2563eb_55%,#172554_100%)] p-1 shadow-[0_0_30px_rgba(96,165,250,0.85)]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={getPokemonSpriteUrl(attackCutScene.defenderPokemonId)}
+                  alt={getPokemonName(attackCutScene.defenderPokemonId)}
+                  className="h-24 w-24 object-contain drop-shadow-[0_12px_12px_rgba(15,23,42,0.65)] sm:h-32 sm:w-32"
+                />
+              </div>
+            </div>
+          </div>
         )}
 
         {/* Pawn Promotion Picker Overlay */}

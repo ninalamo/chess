@@ -21,6 +21,9 @@ export interface PieceConfig {
 export interface LastMove {
   from: string;
   to: string;
+  captured?: boolean;
+  attackerPokemonId?: number;
+  defenderPokemonId?: number;
 }
 
 export interface GameRecord {

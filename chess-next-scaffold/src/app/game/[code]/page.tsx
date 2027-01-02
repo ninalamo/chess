@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Chess } from "chess.js";
+import { Chess, type Square } from "chess.js";
 import { ArrowLeft, Check, Clock, Copy, Music, Play, Volume2, VolumeX } from "lucide-react";
 import { ChessBoard } from "@/components/ChessBoard";
 import { PokemonPicker } from "@/components/PokemonPicker";
@@ -47,6 +47,10 @@ function GameRoomContent() {
   const [secondsLeft, setSecondsLeft] = useState(TURN_SECONDS);
   const [inGracePeriod, setInGracePeriod] = useState(false);
   const [presentPlayerIds, setPresentPlayerIds] = useState<string[]>([]);
+  const [attackCutScene, setAttackCutScene] = useState<{
+    attackerPokemonId: number;
+    defenderPokemonId: number;
+  } | null>(null);
   const autoMovedForFenRef = useRef<string | null>(null);
   const channelRef = useRef<ReturnType<
     ReturnType<typeof getSupabaseClient>["channel"]
@@ -119,7 +123,19 @@ function GameRoomContent() {
           filter: `room_code=eq.${roomCode}`,
         },
         (payload) => {
-          setGame(payload.new as GameRecord);
+          const nextGame = payload.new as GameRecord;
+          setGame(nextGame);
+          const capture = nextGame.last_move;
+          if (
+            capture?.captured &&
+            capture.attackerPokemonId &&
+            capture.defenderPokemonId
+          ) {
+            setAttackCutScene({
+              attackerPokemonId: capture.attackerPokemonId,
+              defenderPokemonId: capture.defenderPokemonId,
+            });
+          }
         }
       )
       .on("presence", { event: "sync" }, () => {
@@ -240,6 +256,7 @@ function GameRoomContent() {
     setError(null);
 
     const nextChess = new Chess(game.fen);
+    const defendingPiece = nextChess.get(to as Square);
     const moveResult = nextChess.move({
       from,
       to,
@@ -248,6 +265,37 @@ function GameRoomContent() {
 
     if (!moveResult) {
       return;
+    }
+
+    let captureDetails:
+      | {
+          captured: true;
+          attackerPokemonId: number;
+          defenderPokemonId: number;
+        }
+      | { captured: false } = { captured: false };
+
+    if (moveResult.captured && defendingPiece) {
+      const attackingConfig =
+        moveResult.color === "w" ? game.white_config : game.black_config;
+      const defendingConfig =
+        defendingPiece.color === "w" ? game.white_config : game.black_config;
+      const attackerPokemonId =
+        attackingConfig[moveResult.piece as PieceKey];
+      const defenderPokemonId =
+        defendingConfig[defendingPiece.type as PieceKey];
+
+      if (attackerPokemonId && defenderPokemonId) {
+        captureDetails = {
+          captured: true,
+          attackerPokemonId,
+          defenderPokemonId,
+        };
+        setAttackCutScene({
+          attackerPokemonId,
+          defenderPokemonId,
+        });
+      }
     }
 
     if (sfxEnabled) {
@@ -271,7 +319,7 @@ function GameRoomContent() {
     const nextStatus = computeNextStatus(nextChess);
     const nextTurn: PlayerColor = nextChess.turn();
     const nextFen = nextChess.fen();
-    const lastMove = { from, to };
+    const lastMove = { from, to, ...captureDetails };
 
     // Optimistic update
     setGame({
@@ -343,6 +391,14 @@ function GameRoomContent() {
     setSecondsLeft(TURN_SECONDS);
     setInGracePeriod(false);
   }, [game?.fen, game?.status]);
+
+  useEffect(() => {
+    if (!attackCutScene) return;
+    const timeout = window.setTimeout(() => {
+      setAttackCutScene(null);
+    }, 1100);
+    return () => window.clearTimeout(timeout);
+  }, [attackCutScene]);
 
   // Countdown tick while game is active and timer is enabled
   useEffect(() => {
@@ -768,6 +824,7 @@ function GameRoomContent() {
             blackConfig={game.black_config}
             lastMove={game.last_move}
             onMove={handleMove}
+            attackCutScene={attackCutScene}
           />
 
           {/* Player Trainer Battle Card */}
