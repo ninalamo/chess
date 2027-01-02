@@ -277,15 +277,23 @@ export async function POST(request: NextRequest) {
       const gameId = typeof body.gameId === "string" ? body.gameId : "";
       const { data: game, error } = await supabase
         .from("games")
-        .select("id, white_player_id")
+        .select("id, status, white_player_id, black_player_id")
         .eq("id", gameId)
         .maybeSingle();
       if (error || !game) return jsonError("Room not found", 404);
       if (game.white_player_id !== playerId) return jsonError("Only the host can end", 403);
+      if (!["waiting", "active"].includes(game.status)) {
+        return jsonError("Game has already ended", 409);
+      }
       const { error: updateError } = await supabase
         .from("games")
-        .update({ status: "draw" })
-        .eq("id", gameId);
+        .update({
+          status: "checkmate",
+          turn: "w",
+          last_move: { forfeit: true, winner: "b" },
+        })
+        .eq("id", gameId)
+        .in("status", ["waiting", "active"]);
       if (updateError) return jsonError("Could not end game", 500);
       return Response.json({ success: true });
     }
@@ -307,7 +315,12 @@ export async function POST(request: NextRequest) {
 
       const { data: updated, error: updateError } = await supabase
         .from("games")
-        .update({ black_player_id: null, status: "waiting" })
+        .update({
+          black_player_id: null,
+          status: "checkmate",
+          turn: "b",
+          last_move: { forfeit: true, winner: "w", leftPlayer: "b" },
+        })
         .eq("id", gameId)
         .eq("black_player_id", playerId)
         .select("id")

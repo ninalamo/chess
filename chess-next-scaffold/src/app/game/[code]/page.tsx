@@ -492,18 +492,26 @@ function GameRoomContent() {
   }
 
   if (game.status !== "waiting" && game.status !== "active") {
+    const winner =
+      game.status === "checkmate"
+        ? game.turn === "w"
+          ? "Black"
+          : "White"
+        : null;
     return (
       <main className="relative flex min-h-screen w-full items-center justify-center bg-slate-950 p-6 text-center text-slate-100">
         <div className="w-full max-w-md rounded-2xl border border-slate-700/80 bg-slate-900/80 p-8 shadow-2xl">
           <h1 className="text-2xl font-extrabold text-amber-300">
-            Arena Closed
+            {winner ? `Trainer ${winner} Wins!` : "Arena Closed"}
           </h1>
           <p className="mt-2 text-sm text-slate-400">
             Room{" "}
             <span className="font-mono font-bold tracking-widest text-white">
               {roomCode}
             </span>{" "}
-            has ended ({game.status}) and can no longer be accessed.
+            {winner
+              ? "ended by forfeit. The arena is closed."
+              : `has ended (${game.status}) and can no longer be accessed.`}
           </p>
           <Link
             href="/"
