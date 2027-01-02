@@ -108,7 +108,7 @@ export function ChessBoard({
 
   return (
     <div className="mx-auto w-full max-w-[44rem] select-none">
-      <div className="relative grid aspect-square w-full grid-cols-8 grid-rows-8 overflow-hidden rounded-2xl border-[5px] border-red-600/80 bg-slate-900 shadow-[0_0_40px_rgba(227,53,13,0.22),0_20px_50px_rgba(0,0,0,0.55)] ring-2 ring-amber-400/50">
+      <div className="relative grid aspect-square w-full grid-cols-8 grid-rows-8 overflow-hidden rounded-2xl border-[5px] border-red-600 bg-white shadow-[0_0_36px_rgba(37,99,235,0.28),0_20px_50px_rgba(0,0,0,0.5)] ring-4 ring-blue-600/80">
         {/* Subtle Poké Ball arena center watermark */}
         <svg
           viewBox="0 0 100 100"
@@ -131,15 +131,15 @@ export function ChessBoard({
               lastMove?.from === square || lastMove?.to === square;
             const isChecked = checkedKingSquare === square;
 
-            let bgClass = isLight ? "bg-amber-50/95" : "bg-emerald-600/90";
+            let bgClass = isLight ? "bg-white" : "bg-blue-600/85";
             if (isLastMove) {
-              bgClass = isLight ? "bg-amber-200" : "bg-amber-400/85";
+              bgClass = isLight ? "bg-red-100" : "bg-red-500/80";
             }
             if (isSelected) {
-              bgClass = "bg-sky-400/95";
+              bgClass = "bg-sky-300";
             }
             if (isChecked) {
-              bgClass = "bg-red-500/90 animate-pulse";
+              bgClass = "bg-red-600 animate-pulse";
             }
 
             const pokemonId = piece

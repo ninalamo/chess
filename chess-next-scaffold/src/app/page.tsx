@@ -10,12 +10,18 @@ import {
   DEFAULT_WHITE_CONFIG,
   generateRoomCode,
 } from "@/lib/pokemon";
-import { getOrCreatePlayerId, getSupabaseClient } from "@/lib/supabase";
+import {
+  getOrCreatePlayerId,
+  getPlayerAlias,
+  getSupabaseClient,
+  setPlayerAlias,
+} from "@/lib/supabase";
 import type { PieceConfig } from "@/types/game";
 
 export default function HomePage() {
   const router = useRouter();
   const [joinCode, setJoinCode] = useState("");
+  const [alias, setAlias] = useState("");
   const [teamConfig, setTeamConfig] = useState<PieceConfig>(DEFAULT_WHITE_CONFIG);
   const [showCustomizer, setShowCustomizer] = useState(true);
   const [isBusy, setIsBusy] = useState(false);
@@ -29,6 +35,7 @@ export default function HomePage() {
 
   useEffect(() => {
     let mounted = true;
+    setAlias(getPlayerAlias());
     const playerId = getOrCreatePlayerId();
     if (!playerId) return;
 
@@ -203,69 +210,62 @@ export default function HomePage() {
   };
 
   return (
-    <main className="relative min-h-screen w-full overflow-x-hidden bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 text-slate-100">
-      {/* Subtle Poké-stadium ambient glow */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-40 left-1/2 h-[28rem] w-[48rem] -translate-x-1/2 rounded-full bg-red-600/15 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute top-40 right-0 h-80 w-80 rounded-full bg-amber-400/10 blur-3xl"
-      />
+    <main className="relative min-h-screen w-full overflow-x-hidden bg-[#f2f2f2] text-[#232323]">
+      {/* Iconic pokemon.com top color bar */}
+      <div className="flex h-2 w-full">
+        <div className="flex-1 bg-[#E3350D]" />
+        <div className="flex-1 bg-[#FFCB05]" />
+        <div className="flex-1 bg-[#4DAD5B]" />
+        <div className="flex-1 bg-[#30A7D7]" />
+        <div className="flex-1 bg-[#1B53BA]" />
+      </div>
 
-      <div className="relative mx-auto flex w-full max-w-4xl flex-col gap-7 px-4 py-10 sm:px-6 sm:py-14">
-        <header className="flex flex-col items-center text-center">
-          {/* Minimalist Poké Ball emblem */}
-          <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full border-2 border-slate-700 bg-slate-900 shadow-[0_0_24px_rgba(239,68,68,0.28)]">
-            <svg viewBox="0 0 64 64" className="h-10 w-10" aria-hidden="true">
-              <path
-                d="M4 32a28 28 0 0 1 56 0H4z"
-                fill="#E3350D"
-              />
-              <path
-                d="M4 32a28 28 0 0 0 56 0H4z"
-                fill="#F8FAFC"
-              />
-              <rect x="4" y="29" width="56" height="6" fill="#0F172A" />
-              <circle cx="32" cy="32" r="9" fill="#0F172A" />
-              <circle cx="32" cy="32" r="5" fill="#F8FAFC" />
+      <div className="relative mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8 sm:px-6 sm:py-12">
+        <header className="flex flex-col items-center rounded-2xl border-b-4 border-[#1B53BA] bg-white px-6 py-7 text-center shadow-md">
+          {/* Classic Poké Ball emblem */}
+          <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-full border-2 border-[#232323] bg-white shadow-sm">
+            <svg viewBox="0 0 64 64" className="h-11 w-11" aria-hidden="true">
+              <path d="M4 32a28 28 0 0 1 56 0H4z" fill="#E3350D" />
+              <path d="M4 32a28 28 0 0 0 56 0H4z" fill="#FFFFFF" />
+              <rect x="4" y="29" width="56" height="6" fill="#232323" />
+              <circle cx="32" cy="32" r="9" fill="#232323" />
+              <circle cx="32" cy="32" r="5" fill="#FFFFFF" />
             </svg>
           </div>
 
-          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-400/10 px-3.5 py-1 text-xs font-semibold tracking-wide text-amber-300">
+          <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-[#FFCB05] px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider text-[#232323]">
             <Sparkles className="h-3.5 w-3.5" />
-            Online PvP • Instant Rooms
+            Online PvP Chess
           </div>
-          <h1 className="bg-gradient-to-r from-white via-amber-100 to-amber-300 bg-clip-text text-4xl font-extrabold tracking-tight text-transparent sm:text-5xl">
+          <h1 className="text-4xl font-extrabold tracking-tight text-[#1B53BA] sm:text-5xl">
             Pokémon Chess
           </h1>
-          <p className="mt-2.5 max-w-lg text-sm leading-relaxed text-slate-400">
+          <p className="mt-2 max-w-lg text-sm font-medium text-slate-600">
             Draft your Pokémon squad, share a 6-character room code, and battle
-            live on the board in real time.
+            live in the Gym Arena.
           </p>
         </header>
 
         {error && (
           <div
             role="alert"
-            className="rounded-xl border border-red-500/40 bg-red-950/60 px-4 py-3 text-sm text-red-200 backdrop-blur"
+            className="rounded-xl border-2 border-[#E3350D] bg-red-50 px-4 py-3 text-sm font-semibold text-[#b91c1c]"
           >
             {error}
           </div>
         )}
 
         {activeGame && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/50 bg-amber-500/15 px-5 py-4 shadow-lg shadow-amber-950/30 backdrop-blur">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-l-8 border-[#FFCB05] bg-[#313131] px-5 py-4 text-white shadow-md">
             <div>
-              <p className="text-sm font-bold text-amber-200">
+              <p className="text-sm font-extrabold uppercase tracking-wide text-[#FFCB05]">
                 {activeGame.status === "active"
                   ? "Battle in Progress"
                   : "Waiting Room Open"}
               </p>
-              <p className="text-xs text-amber-100/80">
+              <p className="text-xs text-slate-300">
                 Room{" "}
-                <span className="font-mono font-bold tracking-widest">
+                <span className="font-mono font-bold tracking-widest text-white">
                   {activeGame.room_code}
                 </span>{" "}
                 is still {activeGame.status}. Jump back in!
@@ -277,14 +277,14 @@ export default function HomePage() {
                   type="button"
                   onClick={handleEndActiveGame}
                   disabled={isBusy}
-                  className="inline-flex items-center justify-center rounded-xl border border-red-400/50 bg-red-950/60 px-4 py-2 text-sm font-semibold text-red-200 transition hover:bg-red-900/70 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex items-center justify-center rounded-lg bg-[#E3350D] px-4 py-2 text-sm font-bold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   End Game
                 </button>
               )}
               <Link
                 href={`/game/${activeGame.room_code}`}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 px-4 py-2 text-sm font-bold text-slate-950 shadow-md transition hover:from-amber-300 hover:to-yellow-400"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#FFCB05] px-4 py-2 text-sm font-extrabold text-[#232323] transition hover:bg-yellow-300"
               >
                 <Play className="h-4 w-4" />
                 Return to Game
@@ -293,16 +293,40 @@ export default function HomePage() {
           </div>
         )}
 
+        {/* Trainer Name / Alias */}
+        <section className="mx-auto flex w-full max-w-md flex-col gap-1.5 rounded-2xl border-t-4 border-[#30A7D7] bg-white px-5 py-4 shadow-sm">
+          <label
+            htmlFor="trainer-alias"
+            className="text-xs font-extrabold uppercase tracking-wider text-[#1B53BA]"
+          >
+            Your Trainer Name / Alias
+          </label>
+          <input
+            id="trainer-alias"
+            type="text"
+            maxLength={20}
+            value={alias}
+            onChange={(e) => {
+              setAlias(e.target.value);
+              setPlayerAlias(e.target.value);
+            }}
+            placeholder="e.g. Ash, Misty, Red…"
+            className="w-full rounded-lg border-2 border-slate-200 bg-[#f9f9f9] px-3 py-2 text-sm font-semibold text-[#232323] placeholder-slate-400 outline-none transition focus:border-[#30A7D7] focus:bg-white"
+          />
+        </section>
+
         {/* Host & Join actions */}
         <section className="grid gap-4 sm:grid-cols-2">
-          <div className="flex flex-col justify-between rounded-2xl border border-slate-700/70 bg-slate-900/75 p-6 shadow-xl shadow-black/30 backdrop-blur">
+          <div className="flex flex-col justify-between rounded-2xl border-t-4 border-[#E3350D] bg-white p-6 shadow-md">
             <div>
-              <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-amber-400/15 text-amber-300 ring-1 ring-amber-400/30">
+              <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#E3350D]/10 text-[#E3350D]">
                 <Crown className="h-5 w-5" />
               </div>
-              <h2 className="text-lg font-bold text-white">Host Game</h2>
-              <p className="mt-1.5 text-sm text-slate-400">
-                Open a private arena, play as White with your custom Pokémon
+              <h2 className="text-lg font-extrabold text-[#232323]">
+                Host Game
+              </h2>
+              <p className="mt-1.5 text-sm text-slate-600">
+                Open a private Gym Arena, play as White with your custom Pokémon
                 team, and share the 6-character code.
               </p>
             </div>
@@ -310,7 +334,7 @@ export default function HomePage() {
               type="button"
               onClick={handleHostGame}
               disabled={isBusy}
-              className="mt-5 inline-flex w-full items-center justify-center rounded-xl bg-gradient-to-r from-red-600 to-rose-500 px-4 py-3 text-sm font-bold tracking-wide text-white shadow-lg shadow-red-900/40 transition hover:from-red-500 hover:to-rose-400 disabled:cursor-not-allowed disabled:opacity-60"
+              className="mt-5 inline-flex w-full items-center justify-center rounded-lg bg-[#E3350D] px-4 py-3 text-sm font-extrabold uppercase tracking-wide text-white shadow-sm transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isBusy ? "Creating Arena…" : "Host Game"}
             </button>
@@ -318,14 +342,16 @@ export default function HomePage() {
 
           <form
             onSubmit={handleJoinGame}
-            className="flex flex-col justify-between rounded-2xl border border-slate-700/70 bg-slate-900/75 p-6 shadow-xl shadow-black/30 backdrop-blur"
+            className="flex flex-col justify-between rounded-2xl border-t-4 border-[#1B53BA] bg-white p-6 shadow-md"
           >
             <div>
-              <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-sky-400/15 text-sky-300 ring-1 ring-sky-400/30">
+              <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#1B53BA]/10 text-[#1B53BA]">
                 <LogIn className="h-5 w-5" />
               </div>
-              <h2 className="text-lg font-bold text-white">Join Game</h2>
-              <p className="mt-1.5 text-sm text-slate-400">
+              <h2 className="text-lg font-extrabold text-[#232323]">
+                Join Game
+              </h2>
+              <p className="mt-1.5 text-sm text-slate-600">
                 Enter your rival&apos;s 6-character room code to enter as Black.
               </p>
               <input
@@ -334,13 +360,13 @@ export default function HomePage() {
                 value={joinCode}
                 onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
                 placeholder="PIKA99"
-                className="mt-3 w-full rounded-xl border border-slate-700 bg-slate-950/90 px-3 py-2.5 text-center font-mono text-lg font-bold uppercase tracking-[0.25em] text-amber-200 placeholder-slate-600 outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-400/30"
+                className="mt-3 w-full rounded-lg border-2 border-slate-200 bg-[#f9f9f9] px-3 py-2.5 text-center font-mono text-lg font-extrabold uppercase tracking-[0.25em] text-[#1B53BA] placeholder-slate-400 outline-none transition focus:border-[#1B53BA] focus:bg-white"
               />
             </div>
             <button
               type="submit"
               disabled={isBusy || joinCode.trim().length !== 6}
-              className="mt-5 inline-flex w-full items-center justify-center rounded-xl bg-gradient-to-r from-sky-600 to-blue-600 px-4 py-3 text-sm font-bold tracking-wide text-white shadow-lg shadow-sky-900/40 transition hover:from-sky-500 hover:to-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+              className="mt-5 inline-flex w-full items-center justify-center rounded-lg bg-[#1B53BA] px-4 py-3 text-sm font-extrabold uppercase tracking-wide text-white shadow-sm transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isBusy ? "Joining Arena…" : "Join Game"}
             </button>
@@ -353,7 +379,7 @@ export default function HomePage() {
             <button
               type="button"
               onClick={() => setShowCustomizer((v) => !v)}
-              className="text-xs font-semibold text-amber-300/90 transition hover:text-amber-200"
+              className="text-xs font-extrabold uppercase tracking-wider text-[#1B53BA] transition hover:text-[#E3350D]"
             >
               {showCustomizer
                 ? "Hide Trainer Squad Customizer"

@@ -18,6 +18,7 @@ export function getSupabaseClient(): SupabaseClient {
 }
 
 const PLAYER_ID_KEY = "pokemon_chess_player_id";
+const PLAYER_ALIAS_KEY = "pokemon_chess_player_alias";
 
 export function getOrCreatePlayerId(): string {
   if (typeof window === "undefined") {
@@ -30,4 +31,14 @@ export function getOrCreatePlayerId(): string {
   const id = crypto.randomUUID();
   window.localStorage.setItem(PLAYER_ID_KEY, id);
   return id;
+}
+
+export function getPlayerAlias(): string {
+  if (typeof window === "undefined") return "";
+  return window.localStorage.getItem(PLAYER_ALIAS_KEY) ?? "";
+}
+
+export function setPlayerAlias(alias: string): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(PLAYER_ALIAS_KEY, alias.trim().slice(0, 20));
 }

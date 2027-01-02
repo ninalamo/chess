@@ -7,6 +7,7 @@ import { Chess } from "chess.js";
 import { ArrowLeft, Check, Clock, Copy, Music, Play, Volume2, VolumeX } from "lucide-react";
 import { ChessBoard } from "@/components/ChessBoard";
 import { PokemonPicker } from "@/components/PokemonPicker";
+import { getPokemonName, getPokemonSpriteUrl } from "@/lib/pokemon";
 import {
   playCaptureSound,
   playCheckSound,
@@ -16,7 +17,7 @@ import {
   startBackgroundMusic,
   stopBackgroundMusic,
 } from "@/lib/sound";
-import { getOrCreatePlayerId, getSupabaseClient } from "@/lib/supabase";
+import { getOrCreatePlayerId, getPlayerAlias, getSupabaseClient } from "@/lib/supabase";
 import type { GameRecord, GameStatus, PieceConfig, PieceKey, PlayerColor } from "@/types/game";
 
 const TURN_SECONDS = 30;
@@ -35,6 +36,8 @@ function GameRoomContent() {
 
   const [game, setGame] = useState<GameRecord | null>(null);
   const [playerId, setPlayerId] = useState<string>("");
+  const [myAlias, setMyAlias] = useState<string>("");
+  const [presentAliases, setPresentAliases] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -45,6 +48,9 @@ function GameRoomContent() {
   const [inGracePeriod, setInGracePeriod] = useState(false);
   const [presentPlayerIds, setPresentPlayerIds] = useState<string[]>([]);
   const autoMovedForFenRef = useRef<string | null>(null);
+  const channelRef = useRef<ReturnType<
+    ReturnType<typeof getSupabaseClient>["channel"]
+  > | null>(null);
 
   useEffect(() => {
     return () => {
@@ -64,6 +70,7 @@ function GameRoomContent() {
 
   useEffect(() => {
     setPlayerId(getOrCreatePlayerId());
+    setMyAlias(getPlayerAlias());
   }, []);
 
   useEffect(() => {
@@ -116,20 +123,42 @@ function GameRoomContent() {
         }
       )
       .on("presence", { event: "sync" }, () => {
-        const state = channel.presenceState();
+        const state = channel.presenceState<{ alias?: string }>();
         setPresentPlayerIds(Object.keys(state));
+        const aliases: Record<string, string> = {};
+        for (const [id, entries] of Object.entries(state)) {
+          const name = entries[0]?.alias?.trim();
+          if (name) aliases[id] = name;
+        }
+        setPresentAliases(aliases);
+      })
+      .on("broadcast", { event: "timer_toggle" }, ({ payload }) => {
+        const enabled = Boolean(
+          (payload as { enabled?: boolean } | null)?.enabled
+        );
+        setTimerEnabled(enabled);
+        if (enabled) {
+          setSecondsLeft(TURN_SECONDS);
+          setInGracePeriod(false);
+        }
       })
       .subscribe(async (status) => {
         if (status === "SUBSCRIBED" && playerId) {
-          await channel.track({ online_at: new Date().toISOString() });
+          await channel.track({
+            online_at: new Date().toISOString(),
+            alias: myAlias || undefined,
+          });
         }
       });
 
+    channelRef.current = channel;
+
     return () => {
       isMounted = false;
+      channelRef.current = null;
       supabase.removeChannel(channel);
     };
-  }, [roomCode, playerId]);
+  }, [roomCode, playerId, myAlias]);
 
   const playerColor: PlayerColor | null = useMemo(() => {
     if (!game || !playerId) return null;
@@ -330,7 +359,7 @@ function GameRoomContent() {
       });
     }, 1000);
 
-    return () => window.clearInterval(timer);
+  return () => window.clearInterval(timer);
   }, [game, inGracePeriod, timerEnabled]);
 
   // Execute a random legal move when the grace period expires (active player only)
@@ -418,18 +447,48 @@ function GameRoomContent() {
       ? "Trainer Black"
       : "Spectator";
 
+  const myColor: PlayerColor = playerColor === "b" ? "b" : "w";
+  const oppColor: PlayerColor = myColor === "w" ? "b" : "w";
+  const myKingId =
+    myColor === "w" ? game.white_config.k : game.black_config.k;
+  const oppKingId =
+    oppColor === "w" ? game.white_config.k : game.black_config.k;
+  const isOppTurn = game.status === "active" && game.turn === oppColor;
+
+  const myDisplayName =
+    myAlias.trim() ||
+    (playerColor === "w"
+      ? "Trainer White"
+      : playerColor === "b"
+      ? "Trainer Black"
+      : "Spectator");
+  const oppDisplayName =
+    (opponentId && presentAliases[opponentId]) ||
+    (oppColor === "w" ? "Trainer White" : "Trainer Black");
+
   return (
-    <main className="relative min-h-screen w-full overflow-x-hidden bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 px-4 py-6 text-slate-100 sm:px-6 sm:py-8">
-      {/* Subtle Poké-stadium ambient glow */}
+    <main className="relative min-h-screen w-full overflow-x-hidden bg-gradient-to-b from-blue-950 via-blue-900 to-slate-950 px-4 py-6 text-slate-100 sm:px-6 sm:py-8">
+      {/* Classic Pokémon Red, White & Blue spotlights */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-24 left-1/2 h-80 w-[44rem] -translate-x-1/2 rounded-full bg-red-600/15 blur-3xl"
+        className="pointer-events-none absolute -top-24 left-1/4 h-[26rem] w-80 -rotate-12 rounded-full bg-red-600/25 blur-3xl"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-0 right-0 h-80 w-80 rounded-full bg-emerald-500/10 blur-3xl"
+        className="pointer-events-none absolute -top-24 right-1/4 h-[26rem] w-80 rotate-12 rounded-full bg-white/15 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-1/2 h-[34rem] w-[34rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-500/20 blur-3xl"
       />
       <div className="relative mx-auto flex w-full max-w-4xl flex-col gap-4">
+        {/* Gym Header Badge (Red / White / Blue) */}
+        <div className="flex items-center justify-center">
+          <div className="inline-flex items-center gap-2 rounded-full border-2 border-white/90 bg-red-600 px-4 py-1 text-[11px] font-extrabold uppercase tracking-[0.22em] text-white shadow-[0_4px_20px_rgba(220,38,38,0.45)]">
+            <span className="inline-block h-2.5 w-2.5 rounded-full bg-white ring-2 ring-blue-700" />
+            Pokémon Gym Battle Arena
+          </div>
+        </div>
         {/* Top bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-800 bg-slate-900/75 px-4 py-2.5 backdrop-blur">
           <Link
@@ -441,28 +500,41 @@ function GameRoomContent() {
           </Link>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setTimerEnabled((prev) => {
-                  const next = !prev;
+            {playerColor === "w" ? (
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !timerEnabled;
+                  setTimerEnabled(next);
                   if (next) {
                     setSecondsLeft(TURN_SECONDS);
                     setInGracePeriod(false);
                   }
-                  return next;
-                });
-              }}
-              title={timerEnabled ? "Disable turn timer" : "Enable turn timer"}
-              className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
-                timerEnabled
-                  ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-200"
-                  : "border-slate-700 bg-slate-800 text-slate-400 hover:bg-slate-700"
-              }`}
-            >
-              <Clock className="h-3.5 w-3.5" />
-              {timerEnabled ? "Timer On" : "Timer Off"}
-            </button>
+                  void channelRef.current?.send({
+                    type: "broadcast",
+                    event: "timer_toggle",
+                    payload: { enabled: next },
+                  });
+                }}
+                title={timerEnabled ? "Disable turn timer" : "Enable turn timer"}
+                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
+                  timerEnabled
+                    ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-200"
+                    : "border-slate-700 bg-slate-800 text-slate-400 hover:bg-slate-700"
+                }`}
+              >
+                <Clock className="h-3.5 w-3.5" />
+                {timerEnabled ? "Timer On" : "Timer Off"}
+              </button>
+            ) : (
+              <span
+                title="Only the Host can toggle the timer"
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800/70 px-2.5 py-1 text-xs font-semibold text-slate-400"
+              >
+                <Clock className="h-3.5 w-3.5" />
+                {timerEnabled ? "Timer On" : "Timer Off"}
+              </span>
+            )}
             <button
               type="button"
               onClick={toggleMusic}
@@ -515,9 +587,7 @@ function GameRoomContent() {
         {/* Status banner */}
         <div
           className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-3 text-sm font-semibold shadow-md ${
-            game.status === "checkmate"
-              ? "border-amber-400/60 bg-amber-500/20 text-amber-200"
-              : chessInstance.inCheck() && game.status === "active"
+            chessInstance.inCheck() && game.status === "active"
               ? "border-red-500/60 bg-red-950/70 text-red-200"
               : "border-slate-700/80 bg-slate-900/80 text-white"
           }`}
@@ -625,8 +695,44 @@ function GameRoomContent() {
           </div>
         )}
 
-        {/* Interactive board */}
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-3 shadow-2xl shadow-black/40 sm:p-4">
+        {/* Gym Battle Court: Opponent HUD + Board + Player HUD */}
+        <div className="flex flex-col gap-3 rounded-3xl border-2 border-white/80 bg-blue-950/80 p-3 shadow-[0_24px_60px_rgba(0,0,0,0.6)] backdrop-blur sm:p-5">
+          {/* Opponent Trainer Battle Card */}
+          <div
+            className={`flex items-center justify-between gap-3 rounded-2xl border px-3.5 py-2 transition ${
+              isOppTurn
+                ? "border-amber-400 bg-amber-500/15 shadow-[0_0_20px_rgba(251,191,36,0.2)]"
+                : "border-slate-800 bg-slate-900/80"
+            }`}
+          >
+            <div className="flex items-center gap-2.5">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={getPokemonSpriteUrl(oppKingId)}
+                alt={getPokemonName(oppKingId)}
+                className="h-10 w-10 rounded-full border border-slate-700 bg-slate-800 object-contain p-0.5"
+              />
+              <div>
+                <p className="text-xs font-extrabold uppercase tracking-wider text-white">
+                  {oppDisplayName}
+                </p>
+                <p className="text-[11px] text-slate-400">
+                  Leader: {getPokemonName(oppKingId)}
+                </p>
+              </div>
+            </div>
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                isOppTurn
+                  ? "bg-amber-400 text-slate-950"
+                  : "bg-slate-800 text-slate-400"
+              }`}
+            >
+              {isOppTurn ? "Thinking…" : "Waiting"}
+            </span>
+          </div>
+
+          {/* Interactive board */}
           <ChessBoard
             fen={game.fen}
             playerColor={playerColor}
@@ -637,6 +743,41 @@ function GameRoomContent() {
             lastMove={game.last_move}
             onMove={handleMove}
           />
+
+          {/* Player Trainer Battle Card */}
+          <div
+            className={`flex items-center justify-between gap-3 rounded-2xl border px-3.5 py-2 transition ${
+              isMyTurn
+                ? "border-emerald-400 bg-emerald-500/15 shadow-[0_0_20px_rgba(16,185,129,0.25)]"
+                : "border-slate-800 bg-slate-900/80"
+            }`}
+          >
+            <div className="flex items-center gap-2.5">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={getPokemonSpriteUrl(myKingId)}
+                alt={getPokemonName(myKingId)}
+                className="h-10 w-10 rounded-full border border-slate-700 bg-slate-800 object-contain p-0.5"
+              />
+              <div>
+                <p className="text-xs font-extrabold uppercase tracking-wider text-white">
+                  {myDisplayName} (You)
+                </p>
+                <p className="text-[11px] text-slate-400">
+                  Leader: {getPokemonName(myKingId)}
+                </p>
+              </div>
+            </div>
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                isMyTurn
+                  ? "bg-emerald-400 text-slate-950"
+                  : "bg-slate-800 text-slate-400"
+              }`}
+            >
+              {isMyTurn ? "Your Move!" : "Standby"}
+            </span>
+          </div>
         </div>
       </div>
     </main>
