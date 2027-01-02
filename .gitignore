@@ -1,1 +1,4 @@
 chess-next-scaffold/AGENTS.md
+chess-next-scaffold/*.txt
+*.txt
+.env

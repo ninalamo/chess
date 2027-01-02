@@ -64,7 +64,7 @@ export default function CopyInviteButton({
   return (
     <div className="flex items-center gap-2">
       {/* Aria-live region – hidden from visual view but read by screen readers */}
-      <span id="copy-announce" className="sr-only" aria-live="polite" />
+      <span id="copy-announce" className="sr-only" role="status" aria-live="polite" />
 
       <button
         onClick={handleCopy}

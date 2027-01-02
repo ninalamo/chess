@@ -482,8 +482,9 @@ export function ChessBoard({
           const legalTarget = isLegalTarget(squareName);
           const isDragOrigin = !interactionDisabled && isDragging && dragSourceSquare === squareName;
 
-          // T-06: rollback flash on lastMove from/to squares
+          // T-06: last move highlight and rollback flash
           const isInLastMove = lastMove && ((lastMove.from === squareName) || (lastMove.to === squareName));
+          const lastMoveClass = isInLastMove ? ' chess-board__square--last-move' : '';
           const rollbackFlashClass = rollbackFlashActive && pendingMoveRef.current && (pendingMoveRef.current.from === squareName || pendingMoveRef.current.to === squareName)
             ? ' chess-board__square--rollback-flash'
             : '';
@@ -504,7 +505,7 @@ export function ChessBoard({
           return (
             <div
               key={squareName}
-              className={`chess-board__square ${bgClass}${selected ? ' chess-board__square--selected' : ''}${legalTarget && !cellPiece ? ' chess-board__square--legal-target' : ''}${isDragOrigin ? ' chess-board__square--drag-origin' : ''}${rollbackFlashClass}`}
+              className={`chess-board__square ${bgClass}${selected ? ' chess-board__square--selected' : ''}${legalTarget && !cellPiece ? ' chess-board__square--legal-target' : ''}${isDragOrigin ? ' chess-board__square--drag-origin' : ''}${lastMoveClass}${rollbackFlashClass}`}>
               role="gridcell"
               aria-label={ariaLabelParts.join(', ')}
               tabIndex={interactionMode === 'interactive' ? 0 : undefined}

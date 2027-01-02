@@ -26,6 +26,7 @@ export type FeatureFlagName =
 const featureFlags: Record<FeatureFlagName, boolean> = {
   // AI-powered move suggestions (future feature)
   ENABLE_AI_SUGGESTIONS:
+    process.env.ENABLE_AI_SUGGESTIONS === "true" ||
     process.env.FEATURE_ENABLE_AI_SUGGESTIONS === "true",
 
   // New board layout experiment

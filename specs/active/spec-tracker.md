@@ -30,7 +30,7 @@ Wave 1 — Rendered Pages & UI Game Elements First (using mock/stubbed adapters 
    - **Unlocks:** 08-ui-game-hud-and-feedback, 11-ui-piece-customization-page
 
 4. **08-ui-game-hud-and-feedback** (`specs/active/08-ui-game-hud-and-feedback.md`)
-   - **Status:** planned
+   - **Status:** implemented
    - **Depends On:** 06-ui-board-and-controls, 07-ui-lobby-and-routing (mocked clocks/sync/actions for UI-first); runtime wiring depends on 01-logic-chess-core, 02-logic-clocks-and-outcome, 04-infra-move-and-match-bff, 05-infra-realtime-and-sync
    - **Unlocks:** 11-ui-piece-customization-page
 
