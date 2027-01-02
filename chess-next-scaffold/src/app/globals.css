@@ -139,3 +139,29 @@ body {
 .animate-cutscene-impact {
   animation: cutscene-impact 1100ms ease-out both;
 }
+
+@keyframes battle-front-sway {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-5px) rotate(2deg); }
+}
+
+@keyframes battle-back-sway {
+  0%, 100% { transform: translateY(0) scaleX(-1) rotate(1deg); }
+  50% { transform: translateY(-7px) scaleX(-1) rotate(-2deg); }
+}
+
+.battle-front-sprite {
+  animation: battle-front-sway 2.8s ease-in-out infinite;
+}
+
+.battle-back-sprite {
+  transform: scaleX(-1);
+  animation: battle-back-sway 3.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .battle-front-sprite,
+  .battle-back-sprite {
+    animation: none;
+  }
+}

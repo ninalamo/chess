@@ -10,6 +10,14 @@ type RateBucket = { count: number; resetAt: number };
 const rateBuckets = new Map<string, RateBucket>();
 const recentMutations = new Map<string, { expiresAt: number; body: unknown }>();
 
+function getServerSecret(): string | null {
+  return (
+    process.env.SUPABASE_SECRET_KEY ??
+    process.env.SUPABASE_SERVICE_ROLE_KEY ??
+    null
+  );
+}
+
 function checkRateLimit(key: string, limit: number, windowMs: number): boolean {
   const now = Date.now();
   const bucket = rateBuckets.get(key);
@@ -35,7 +43,7 @@ function recentMutationKey(playerId: string, action: string, body: Record<string
 }
 
 function signCheck(value: string): string | null {
-  const secret = process.env.SUPABASE_SECRET_KEY;
+  const secret = getServerSecret();
   if (!secret) return null;
   const separator = value.lastIndexOf(".");
   if (separator < 1) return null;
@@ -68,7 +76,7 @@ async function getPlayerId(): Promise<string | null> {
 
 function getAdminClient(): SupabaseClient {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const secret = process.env.SUPABASE_SECRET_KEY;
+  const secret = getServerSecret();
   if (!url || !secret) throw new Error("Supabase is not configured");
   return createClient(url, secret, {
     auth: { persistSession: false, autoRefreshToken: false },

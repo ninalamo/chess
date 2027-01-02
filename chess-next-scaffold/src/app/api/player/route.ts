@@ -7,15 +7,23 @@ const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 type RateBucket = { count: number; resetAt: number };
 const identityBuckets = new Map<string, RateBucket>();
 
+function getServerSecret(): string | null {
+  return (
+    process.env.SUPABASE_SECRET_KEY ??
+    process.env.SUPABASE_SERVICE_ROLE_KEY ??
+    null
+  );
+}
+
 function signPlayerId(playerId: string): string {
-  const secret = process.env.SUPABASE_SECRET_KEY;
+  const secret = getServerSecret();
   if (!secret) throw new Error("SUPABASE_SECRET_KEY is not configured");
   const signature = createHmac("sha256", secret).update(playerId).digest("base64url");
   return `${Buffer.from(playerId).toString("base64url")}.${signature}`;
 }
 
 function verifySignedPlayerId(value: string): string | null {
-  const secret = process.env.SUPABASE_SECRET_KEY;
+  const secret = getServerSecret();
   if (!secret) return null;
   const separator = value.lastIndexOf(".");
   if (separator < 1) return null;

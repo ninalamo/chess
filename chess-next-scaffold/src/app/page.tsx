@@ -7,6 +7,7 @@ import { Coffee, Crown, LogIn, Play, Sparkles } from "lucide-react";
 import { PokemonPicker } from "@/components/PokemonPicker";
 import {
   DEFAULT_WHITE_CONFIG,
+  getPokemonSpriteUrl,
 } from "@/lib/pokemon";
 import {
   getPlayerAlias,
@@ -259,25 +260,71 @@ export default function HomePage() {
 
         {/* Host & Join actions */}
         <section className="grid gap-4 lg:grid-cols-[1.35fr_0.65fr]">
-          <div className="relative overflow-hidden rounded-[1.75rem] bg-[#1d1d1f] p-6 text-white shadow-[0_18px_50px_rgba(15,23,42,0.16)] sm:p-8">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/15 bg-white/10 text-white">
-              <Crown className="h-5 w-5" />
+          <div className="relative min-h-[25rem] overflow-hidden rounded-[1.75rem] border border-white/15 bg-[#79bde6] text-white shadow-[0_18px_50px_rgba(15,23,42,0.16)] sm:min-h-[28rem]">
+            <div className="absolute inset-0 bg-[linear-gradient(145deg,rgba(174,223,238,0.92)_0%,rgba(126,194,226,0.82)_48%,rgba(255,246,183,0.6)_100%)]" />
+            <div className="absolute inset-x-0 bottom-0 h-[48%] origin-bottom -skew-y-3 bg-[linear-gradient(155deg,#70bc65_0%,#91cf72_52%,#c4d86f_100%)]" />
+            <div className="absolute bottom-[20%] left-[-8%] h-[8rem] w-[58%] rotate-[8deg] rounded-[50%] bg-[rgba(67,139,84,0.26)] blur-[1px] sm:h-[10rem]" />
+            <div className="absolute bottom-[17%] right-[-12%] h-[9rem] w-[56%] -rotate-[9deg] rounded-[50%] bg-[rgba(67,139,84,0.22)] sm:h-[11rem]" />
+
+            <div className="absolute left-4 top-4 z-20 flex items-center gap-2 rounded-full border border-white/50 bg-[#1d1d1f]/75 px-3 py-1.5 backdrop-blur-sm sm:left-6 sm:top-6">
+              <Crown className="h-4 w-4 text-[#f6c945]" />
+              <span className="text-xs font-bold uppercase tracking-[0.18em]">
+                Battle lobby
+              </span>
             </div>
-            <h2 className="mt-5 text-2xl font-bold tracking-tight sm:text-3xl">
-              Start a battle
-            </h2>
-            <p className="mt-2 max-w-md text-sm leading-6 text-slate-300">
-              Create a private arena, choose White, and invite a rival with a
-              six-character room code.
-            </p>
-            <button
-              type="button"
-              onClick={handleHostGame}
-              disabled={isBusy}
-              className="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-2xl bg-[#e3350d] px-5 text-sm font-bold text-white shadow-lg transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
-            >
-              {isBusy ? "Creating Arena…" : "Host Game"}
-            </button>
+
+            <div className="absolute right-4 top-4 z-20 w-[12rem] rounded-2xl border-2 border-[#1d1d1f]/75 bg-[#f8f8f4] px-3 py-2 text-[#1d1d1f] shadow-[4px_5px_0_rgba(29,29,31,0.18)] sm:right-6 sm:top-6 sm:w-[13.5rem]">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-black">Charizard</span>
+                <span className="text-xs font-bold text-slate-500">Lv. 50</span>
+              </div>
+              <div className="mt-1 h-2 overflow-hidden rounded-full border border-slate-300 bg-slate-200">
+                <div className="h-full w-[78%] rounded-full bg-[#56bd64]" />
+              </div>
+            </div>
+
+            <div className="absolute bottom-[13.5rem] right-[8%] z-10 sm:bottom-[15rem] sm:right-[10%]">
+              <div className="absolute left-1/2 top-[82%] h-5 w-[7rem] -translate-x-1/2 rounded-[50%] bg-[#2f5f3d]/35 blur-[2px]" />
+              <img
+                src={getPokemonSpriteUrl(6)}
+                alt=""
+                aria-hidden="true"
+                className="battle-back-sprite relative h-[8.5rem] w-[8.5rem] object-contain drop-shadow-[0_12px_8px_rgba(15,23,42,0.24)] sm:h-[11rem] sm:w-[11rem]"
+              />
+            </div>
+
+            <div className="absolute bottom-[5.5rem] left-[6%] z-10 sm:bottom-[6.5rem] sm:left-[9%]">
+              <div className="absolute left-1/2 top-[82%] h-5 w-[6.5rem] -translate-x-1/2 rounded-[50%] bg-[#2f5f3d]/35 blur-[2px]" />
+              <img
+                src={getPokemonSpriteUrl(25)}
+                alt=""
+                aria-hidden="true"
+                className="battle-front-sprite relative h-[7.5rem] w-[7.5rem] object-contain drop-shadow-[0_12px_8px_rgba(15,23,42,0.24)] sm:h-[9.5rem] sm:w-[9.5rem]"
+              />
+            </div>
+
+            <div className="absolute bottom-0 left-0 right-0 z-30 bg-gradient-to-t from-[#1d1d1f] via-[#1d1d1f]/95 to-[#1d1d1f]/20 px-5 pb-5 pt-12 sm:px-7">
+              <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <h2 className="text-2xl font-black tracking-tight sm:text-3xl">
+                    Start a battle
+                  </h2>
+                  <p className="mt-1 max-w-md text-sm leading-6 text-slate-300">
+                    Create a private arena, choose White, and invite a rival with
+                    a six-character room code.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleHostGame}
+                  disabled={isBusy}
+                  className="inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-2 rounded-2xl border border-white/10 bg-[#e3350d] px-5 text-sm font-bold text-white shadow-[0_8px_24px_rgba(227,53,13,0.35)] transition hover:-translate-y-0.5 hover:bg-[#f04420] active:translate-y-0 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                >
+                  <Play className="h-4 w-4 fill-current" />
+                  {isBusy ? "Creating Arena…" : "Host Game"}
+                </button>
+              </div>
+            </div>
           </div>
 
           <form
