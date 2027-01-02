@@ -56,6 +56,7 @@ function GameRoomContent() {
   const [chatOpen, setChatOpen] = useState(false);
   const [chatDraft, setChatDraft] = useState("");
   const [chatUnread, setChatUnread] = useState(0);
+  const [chatStatus, setChatStatus] = useState("Disconnected");
   const [chatMessages, setChatMessages] = useState<
     Array<{ id: string; senderId: string; text: string; sentAt: number }>
   >([]);
@@ -79,6 +80,7 @@ function GameRoomContent() {
   const channelRef = useRef<ReturnType<
     ReturnType<typeof getSupabaseClient>["channel"]
   > | null>(null);
+  const chatChannelReadyRef = useRef(false);
   const chatOpenRef = useRef(false);
 
   useEffect(() => {
@@ -246,6 +248,14 @@ function GameRoomContent() {
         setChatUnread((current) => (chatOpenRef.current ? current : current + 1));
       })
       .subscribe(async (status) => {
+        chatChannelReadyRef.current = status === "SUBSCRIBED";
+        if (status === "SUBSCRIBED") {
+          setChatStatus("Connected");
+        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          setChatStatus("Connection failed");
+        } else if (status === "CLOSED") {
+          setChatStatus("Disconnected");
+        }
         if (status === "SUBSCRIBED" && playerId) {
           await channel.track({
             online_at: new Date().toISOString(),
@@ -258,6 +268,7 @@ function GameRoomContent() {
 
     return () => {
       isMounted = false;
+      chatChannelReadyRef.current = false;
       channelRef.current = null;
       supabase.removeChannel(channel);
     };
@@ -499,11 +510,16 @@ function GameRoomContent() {
     return playerColor === "w" ? game.black_player_id : game.white_player_id;
   }, [game, playerColor]);
 
-  const sendChatMessage = () => {
+  const sendChatMessage = async () => {
     const text = chatDraft.trim().slice(0, 300);
     if (!text || !playerId || !opponentId || !playerColor) return;
+    if (!chatChannelReadyRef.current || !channelRef.current) {
+      setChatStatus("Connection failed");
+      setError("Chat is not connected yet. Wait a moment and try again.");
+      return;
+    }
     const sentAt = Date.now();
-    void channelRef.current?.send({
+    const sendResult = await channelRef.current.send({
       type: "broadcast",
       event: "chat_message",
       payload: {
@@ -513,6 +529,11 @@ function GameRoomContent() {
         sentAt,
       },
     });
+    if (sendResult !== "ok") {
+      setChatStatus("Connection failed");
+      setError("Chat message could not be delivered.");
+      return;
+    }
     setChatMessages((current) => [
       ...current.slice(-49),
       {
@@ -935,7 +956,9 @@ function GameRoomContent() {
                 <div>
                   <h2 className="text-sm font-bold">{oppDisplayName}</h2>
                   <p className="text-[11px] text-slate-400">
-                    {voiceEnabled
+                    {chatStatus !== "Connected"
+                      ? chatStatus
+                      : voiceEnabled
                       ? voiceStatus
                       : bothPlayersJoined
                       ? "Private Trainer Chat"
@@ -1080,7 +1103,7 @@ function GameRoomContent() {
               <form
                 onSubmit={(event) => {
                   event.preventDefault();
-                  sendChatMessage();
+                  void sendChatMessage();
                 }}
                 className="flex gap-2 border-t border-slate-800 p-2"
               >
