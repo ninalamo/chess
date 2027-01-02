@@ -5,14 +5,22 @@ export interface PokemonOption {
   id: number;
   name: string;
   spriteUrl?: string;
+  generation?: number;
+  types?: string[];
+  category?: string;
+  eggGroups?: string[];
 }
 
-const CATALOG_CACHE_KEY = "pokemon_chess_catalog_v2";
+const CATALOG_CACHE_KEY = "pokemon_chess_catalog_v3";
 
 interface CatalogRow {
   id: number;
   name: string;
   sprite_path: string | null;
+  generation?: number | null;
+  types?: string[] | null;
+  category?: string | null;
+  egg_groups?: string[] | null;
 }
 
 export async function loadPokemonCatalog(): Promise<PokemonOption[]> {
@@ -23,8 +31,8 @@ export async function loadPokemonCatalog(): Promise<PokemonOption[]> {
         const parsed = JSON.parse(cached) as PokemonOption[];
         if (
           Array.isArray(parsed) &&
-          parsed.length >= 151 &&
-          parsed.every((pokemon) => pokemon.id >= 1 && pokemon.id <= 151)
+          parsed.length >= 1025 &&
+          parsed.every((pokemon) => pokemon.id >= 1)
         ) {
           return parsed;
         }
@@ -38,10 +46,10 @@ export async function loadPokemonCatalog(): Promise<PokemonOption[]> {
     const supabase = getSupabaseClient();
     const { data, error } = await supabase
       .from("pokemon_catalog")
-      .select("id, name, sprite_path")
+      .select("id, name, sprite_path, generation, types, category, egg_groups")
       .order("display_order", { ascending: true });
 
-    if (!error && Array.isArray(data) && data.length >= 151) {
+    if (!error && Array.isArray(data) && data.length >= 1025) {
       const mapped: PokemonOption[] = (data as CatalogRow[]).map((row) => {
         let spriteUrl = getPokemonSpriteUrl(row.id);
         if (row.sprite_path) {
@@ -60,6 +68,10 @@ export async function loadPokemonCatalog(): Promise<PokemonOption[]> {
           id: row.id,
           name: row.name,
           spriteUrl,
+          generation: row.generation ?? undefined,
+          types: row.types ?? [],
+          category: row.category ?? undefined,
+          eggGroups: row.egg_groups ?? [],
         };
       });
 
@@ -73,7 +85,19 @@ export async function loadPokemonCatalog(): Promise<PokemonOption[]> {
       return mapped;
     }
   } catch {
-    // Fall back to curated PokéAPI options below
+    // Fall back to the bundled catalog below
+  }
+
+  try {
+    const response = await fetch("/pokemon-catalog.json");
+    if (response.ok) {
+      const bundled = (await response.json()) as PokemonOption[];
+      if (Array.isArray(bundled) && bundled.length >= 1025) {
+        return bundled;
+      }
+    }
+  } catch {
+    // Fall back to the Kanto names if the bundle is unavailable
   }
 
   return POKEMON_OPTIONS;

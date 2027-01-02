@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "test:component": "vitest run --dir src/components"
+    "test:component": "vitest run --dir src/components",
+    "seed:pokemon-catalog": "node --env-file-if-exists=.env.local --env-file-if-exists=../.env scripts/seed-pokemon-catalog.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

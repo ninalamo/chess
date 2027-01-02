@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   PIECE_META,
   PIECE_ORDER,
@@ -27,6 +27,11 @@ export function PokemonPicker({
 }: PokemonPickerProps) {
   const [activePiece, setActivePiece] = useState<PieceKey>("p");
   const [options, setOptions] = useState<PokemonOption[]>(POKEMON_OPTIONS);
+  const [search, setSearch] = useState("");
+  const [generation, setGeneration] = useState("all");
+  const [type, setType] = useState("all");
+  const [category, setCategory] = useState("all");
+  const [visibleCount, setVisibleCount] = useState(120);
 
   useEffect(() => {
     let active = true;
@@ -52,6 +57,54 @@ export function PokemonPicker({
       [activePiece]: pokemonId,
     });
   };
+
+  useEffect(() => {
+    setVisibleCount(120);
+  }, [search, generation, type, category]);
+
+  const typeOptions = useMemo(
+    () =>
+      Array.from(
+        new Set(options.flatMap((pokemon) => pokemon.types ?? []))
+      ).sort(),
+    [options]
+  );
+
+  const categoryOptions = useMemo(
+    () =>
+      Array.from(
+        new Set(options.map((pokemon) => pokemon.category).filter(Boolean))
+      ).sort() as string[],
+    [options]
+  );
+
+  const filteredOptions = useMemo(() => {
+    const normalizedSearch = search.trim().toLowerCase();
+    return options.filter((pokemon) => {
+      if (
+        normalizedSearch &&
+        !pokemon.name.toLowerCase().includes(normalizedSearch) &&
+        !String(pokemon.id).includes(normalizedSearch)
+      ) {
+        return false;
+      }
+      if (
+        generation !== "all" &&
+        pokemon.generation !== Number(generation)
+      ) {
+        return false;
+      }
+      if (type !== "all" && !pokemon.types?.includes(type)) {
+        return false;
+      }
+      if (category !== "all" && pokemon.category !== category) {
+        return false;
+      }
+      return true;
+    });
+  }, [category, generation, options, search, type]);
+
+  const visibleOptions = filteredOptions.slice(0, visibleCount);
 
   const badgeClasses =
     accentColor === "white"
@@ -119,9 +172,61 @@ export function PokemonPicker({
         </span>
       </div>
 
+      <div className="mb-2.5 grid grid-cols-1 gap-2 sm:grid-cols-4">
+        <input
+          type="search"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder="Search name or National Dex #"
+          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#30A7D7]"
+        />
+        <select
+          value={generation}
+          onChange={(event) => setGeneration(event.target.value)}
+          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+          aria-label="Filter by generation"
+        >
+          <option value="all">All generations</option>
+          {Array.from({ length: 9 }, (_, index) => index + 1).map((value) => (
+            <option key={value} value={value}>
+              Generation {value}
+            </option>
+          ))}
+        </select>
+        <select
+          value={type}
+          onChange={(event) => setType(event.target.value)}
+          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs capitalize text-slate-900"
+          aria-label="Filter by type"
+        >
+          <option value="all">All types</option>
+          {typeOptions.map((value) => (
+            <option key={value} value={value}>
+              {value}
+            </option>
+          ))}
+        </select>
+        <select
+          value={category}
+          onChange={(event) => setCategory(event.target.value)}
+          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+          aria-label="Filter by category"
+        >
+          <option value="all">All categories</option>
+          {categoryOptions.map((value) => (
+            <option key={value} value={value}>
+              {value}
+            </option>
+          ))}
+        </select>
+      </div>
+      <p className="mb-2 text-[11px] font-semibold text-slate-500">
+        Showing {visibleOptions.length} of {filteredOptions.length} Pokémon
+      </p>
+
       {/* Pokemon sprite grid */}
       <div className="grid max-h-56 grid-cols-5 gap-1.5 overflow-y-auto rounded-xl border-2 border-slate-200 bg-[#f2f2f2] p-2.5 sm:grid-cols-6">
-        {options.map((pokemon) => {
+        {visibleOptions.map((pokemon) => {
           const isChosen = value[activePiece] === pokemon.id;
           return (
             <button
@@ -149,6 +254,15 @@ export function PokemonPicker({
           );
         })}
       </div>
+      {visibleCount < filteredOptions.length && (
+        <button
+          type="button"
+          onClick={() => setVisibleCount((current) => current + 120)}
+          className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:border-[#30A7D7]"
+        >
+          Load 120 more
+        </button>
+      )}
     </div>
   );
 }
