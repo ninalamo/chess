@@ -112,7 +112,7 @@ export function ChessBoard({
   };
 
   return (
-    <div className="mx-auto w-full max-w-[calc(100vw-2.5rem)] select-none sm:max-w-[min(72vh,72rem)]">
+    <div className="mx-auto w-full max-w-[calc(100vw-2.5rem)] select-none sm:max-w-[min(88vh,calc(100vw-3rem),96rem)]">
       <div className="relative rounded-2xl border-2 border-slate-200/90 bg-slate-200 p-1.5 shadow-[0_0_0_3px_rgba(37,99,235,0.42),0_0_0_6px_rgba(220,38,38,0.72),0_18px_44px_rgba(0,0,0,0.72)] sm:rounded-[2.25rem] sm:p-3 sm:shadow-[0_0_0_6px_rgba(37,99,235,0.42),0_0_0_10px_rgba(220,38,38,0.72),0_24px_60px_rgba(0,0,0,0.72)]">
         <div className="pointer-events-none absolute inset-x-[12%] top-0 h-1 rounded-b-full bg-red-500 shadow-[0_0_12px_rgba(255,255,255,0.9)]" />
         <div className="pointer-events-none absolute inset-x-[12%] bottom-0 h-1 rounded-t-full bg-blue-500" />

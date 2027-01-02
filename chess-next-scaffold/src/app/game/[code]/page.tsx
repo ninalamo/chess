@@ -502,7 +502,7 @@ function GameRoomContent() {
     (oppColor === "w" ? "Trainer White" : "Trainer Black");
 
   return (
-    <main className="relative min-h-screen w-full overflow-x-hidden bg-[#172554] px-2 py-3 text-slate-100 sm:px-6 sm:py-8">
+    <main className="relative min-h-screen w-full overflow-x-hidden bg-[#172554] px-2 py-2 text-slate-100 sm:px-3 sm:py-3 lg:px-4">
       {/* Stadium spotlights */}
       <div
         aria-hidden="true"
@@ -516,7 +516,7 @@ function GameRoomContent() {
         aria-hidden="true"
         className="pointer-events-none absolute left-1/2 top-[35%] h-[42rem] w-[42rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/5 bg-blue-500/10 blur-2xl"
       />
-      <div className="relative mx-auto flex w-full max-w-[120rem] flex-col gap-4">
+      <div className="relative mx-auto flex w-full max-w-none flex-col gap-2 sm:gap-3">
         {/* Stadium scoreboard header */}
         <div className="flex items-center justify-center">
           <div className="inline-flex items-center gap-2 rounded-xl border-2 border-slate-200/90 bg-blue-700 px-3 py-2 text-[9px] font-extrabold uppercase tracking-[0.14em] text-white shadow-[0_8px_30px_rgba(0,0,0,0.55)] sm:gap-3 sm:px-5 sm:text-[11px] sm:tracking-[0.22em]">
@@ -727,24 +727,10 @@ function GameRoomContent() {
         )}
 
         {/* Gym Battle Court: Opponent HUD + Board + Player HUD */}
-        <div className="relative flex flex-col gap-2 rounded-2xl border-2 border-slate-200/90 bg-slate-900 p-2 shadow-[0_0_0_3px_rgba(220,38,38,0.42),0_24px_70px_rgba(0,0,0,0.72)] sm:gap-3 sm:rounded-[2rem] sm:p-5 sm:shadow-[0_0_0_5px_rgba(220,38,38,0.42),0_24px_70px_rgba(0,0,0,0.72)]">
-          <div className="pointer-events-none absolute inset-x-16 top-0 h-1 rounded-b-full bg-amber-300 shadow-[0_0_16px_rgba(252,211,77,0.7)]" />
-          <div className="pointer-events-none absolute left-3 top-1/2 hidden -translate-y-1/2 flex-col gap-2 md:flex">
-            {Array.from({ length: 6 }).map((_, index) => (
-              <span key={index} className="h-1.5 w-1.5 rounded-full bg-white/70 shadow-[0_0_7px_rgba(255,255,255,0.8)]" />
-            ))}
-          </div>
-          <div className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 flex-col gap-2 md:flex">
-            {Array.from({ length: 6 }).map((_, index) => (
-              <span key={index} className="h-1.5 w-1.5 rounded-full bg-white/70 shadow-[0_0_7px_rgba(255,255,255,0.8)]" />
-            ))}
-          </div>
-          <div className="absolute left-1/2 top-2 z-10 -translate-x-1/2 rounded-b-lg border border-t-0 border-slate-300/70 bg-slate-950/90 px-3 py-1 text-[9px] font-black uppercase tracking-[0.28em] text-amber-300 shadow-lg">
-            Main Court
-          </div>
+        <div className="relative flex flex-col gap-3">
           {/* Opponent Trainer Battle Card */}
           <div
-            className={`mt-5 flex items-center justify-between gap-3 rounded-2xl border-2 px-3.5 py-2 transition ${
+            className={`flex items-center justify-between gap-3 rounded-2xl border-2 px-3.5 py-2 transition ${
               isOppTurn
                 ? "border-amber-300 bg-amber-950/80 shadow-[0_0_24px_rgba(251,191,36,0.28)]"
                 : "border-red-400/50 bg-slate-900"
