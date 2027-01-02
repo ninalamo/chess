@@ -1,0 +1,28 @@
+.move-list {
+  overflow: auto;
+  font-size: 1rem;
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.25rem 0;
+    border-bottom: 1px solid var(--border-color);
+    cursor: pointer;
+    &:hover {
+      background-color: var(--hover-bg);
+    }
+    &--current {
+      font-weight: 500;
+      color: var(--current-move-fg);
+    }
+  }
+  &__pair {
+    display: flex;
+    gap: 0.25rem;
+  }
+  &__move-number {
+    min-width: 2rem;
+    font-family: var(--font-mono);
+    color: var(--move-number-fg);
+  }
+}

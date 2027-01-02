@@ -1,0 +1,47 @@
+.player-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1rem;
+  font-size: 1rem;
+
+  &__name {
+    font-weight: 500;
+    margin-bottom: 0.25rem;
+  }
+
+  &__presence {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: var(--border-radius);
+    font-size: 0.875rem;
+
+    &--online {
+      background-color: var(--presence-online-bg);
+      color: var(--presence-online-fg);
+    }
+
+    &--offline {
+      background-color: var(--presence-offline-bg);
+      color: var(--presence-offline-fg);
+    }
+
+    &--unknown {
+      background-color: var(--presence-unknown-bg);
+      color: var(--presence-unknown-fg);
+    }
+  }
+
+  &__captured {
+    margin-top: 0.5rem;
+    width: 100%;
+  }
+
+  &__material {
+    margin-top: 0.5rem;
+    font-weight: 500;
+    color: var(--material-advantage);
+  }
+}
