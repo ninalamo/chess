@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Crown, LogIn, Sparkles } from "lucide-react";
+import { Crown, LogIn, Play, Sparkles } from "lucide-react";
 import { PokemonPicker } from "@/components/PokemonPicker";
 import {
   DEFAULT_BLACK_CONFIG,
@@ -19,6 +20,73 @@ export default function HomePage() {
   const [showCustomizer, setShowCustomizer] = useState(true);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [activeGame, setActiveGame] = useState<{
+    id: string;
+    room_code: string;
+    status: string;
+    isHost: boolean;
+  } | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    const playerId = getOrCreatePlayerId();
+    if (!playerId) return;
+
+    async function findActiveGame() {
+      try {
+        const supabase = getSupabaseClient();
+        const { data } = await supabase
+          .from("games")
+          .select("id, room_code, status, white_player_id")
+          .or(`white_player_id.eq.${playerId},black_player_id.eq.${playerId}`)
+          .in("status", ["waiting", "active"])
+          .order("updated_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        if (mounted && data) {
+          setActiveGame({
+            id: data.id,
+            room_code: data.room_code,
+            status: data.status,
+            isHost: data.white_player_id === playerId,
+          });
+        }
+      } catch {
+        // Silently ignore if Supabase isn't reachable yet
+      }
+    }
+
+    void findActiveGame();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const handleEndActiveGame = async () => {
+    if (!activeGame || !activeGame.isHost) return;
+    setError(null);
+    setIsBusy(true);
+    try {
+      const supabase = getSupabaseClient();
+      const { error: updateError } = await supabase
+        .from("games")
+        .update({ status: "draw" })
+        .eq("id", activeGame.id);
+
+      if (updateError) {
+        setError(updateError.message);
+        return;
+      }
+      setActiveGame(null);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Could not end game. Try again."
+      );
+    } finally {
+      setIsBusy(false);
+    }
+  };
 
   const handleHostGame = async () => {
     setError(null);
@@ -84,11 +152,17 @@ export default function HomePage() {
         return;
       }
 
-      // Already seated? Re-enter directly.
+      // Already seated? Allow rejoin ONLY for waiting/active sessions.
       if (
         game.white_player_id === playerId ||
         game.black_player_id === playerId
       ) {
+        if (game.status !== "waiting" && game.status !== "active") {
+          setError(
+            `Room "${normalized}" has already ended (${game.status}) and cannot be rejoined.`
+          );
+          return;
+        }
         router.push(`/game/${normalized}`);
         return;
       }
@@ -161,7 +235,7 @@ export default function HomePage() {
 
           <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-400/10 px-3.5 py-1 text-xs font-semibold tracking-wide text-amber-300">
             <Sparkles className="h-3.5 w-3.5" />
-            Online PvP • No Clocks • Instant Rooms
+            Online PvP • Instant Rooms
           </div>
           <h1 className="bg-gradient-to-r from-white via-amber-100 to-amber-300 bg-clip-text text-4xl font-extrabold tracking-tight text-transparent sm:text-5xl">
             Pokémon Chess
@@ -178,6 +252,44 @@ export default function HomePage() {
             className="rounded-xl border border-red-500/40 bg-red-950/60 px-4 py-3 text-sm text-red-200 backdrop-blur"
           >
             {error}
+          </div>
+        )}
+
+        {activeGame && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/50 bg-amber-500/15 px-5 py-4 shadow-lg shadow-amber-950/30 backdrop-blur">
+            <div>
+              <p className="text-sm font-bold text-amber-200">
+                {activeGame.status === "active"
+                  ? "Battle in Progress"
+                  : "Waiting Room Open"}
+              </p>
+              <p className="text-xs text-amber-100/80">
+                Room{" "}
+                <span className="font-mono font-bold tracking-widest">
+                  {activeGame.room_code}
+                </span>{" "}
+                is still {activeGame.status}. Jump back in!
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {activeGame.isHost && (
+                <button
+                  type="button"
+                  onClick={handleEndActiveGame}
+                  disabled={isBusy}
+                  className="inline-flex items-center justify-center rounded-xl border border-red-400/50 bg-red-950/60 px-4 py-2 text-sm font-semibold text-red-200 transition hover:bg-red-900/70 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  End Game
+                </button>
+              )}
+              <Link
+                href={`/game/${activeGame.room_code}`}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 px-4 py-2 text-sm font-bold text-slate-950 shadow-md transition hover:from-amber-300 hover:to-yellow-400"
+              >
+                <Play className="h-4 w-4" />
+                Return to Game
+              </Link>
+            </div>
           </div>
         )}
 

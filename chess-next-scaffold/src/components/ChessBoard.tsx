@@ -18,6 +18,7 @@ interface ChessBoardProps {
 
 const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"];
 const RANKS = ["8", "7", "6", "5", "4", "3", "2", "1"];
+const PROMOTION_OPTIONS: PieceKey[] = ["q", "r", "b", "n"];
 
 export function ChessBoard({
   fen,
@@ -30,6 +31,10 @@ export function ChessBoard({
   onMove,
 }: ChessBoardProps) {
   const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
+  const [pendingPromotion, setPendingPromotion] = useState<{
+    from: Square;
+    to: Square;
+  } | null>(null);
 
   const chess = useMemo(() => {
     const instance = new Chess();
@@ -82,8 +87,13 @@ export function ChessBoard({
         movingPiece?.type === "p" &&
         ((movingPiece.color === "w" && square.endsWith("8")) ||
           (movingPiece.color === "b" && square.endsWith("1")));
+      if (isPromotion) {
+        setPendingPromotion({ from: selectedSquare, to: square });
+        setSelectedSquare(null);
+        return;
+      }
       setSelectedSquare(null);
-      onMove(selectedSquare, square, isPromotion ? "q" : undefined);
+      onMove(selectedSquare, square);
       return;
     }
 
@@ -98,7 +108,17 @@ export function ChessBoard({
 
   return (
     <div className="mx-auto w-full max-w-[44rem] select-none">
-      <div className="grid aspect-square w-full grid-cols-8 grid-rows-8 overflow-hidden rounded-xl border-4 border-zinc-800 shadow-lg dark:border-zinc-700">
+      <div className="relative grid aspect-square w-full grid-cols-8 grid-rows-8 overflow-hidden rounded-2xl border-[5px] border-red-600/80 bg-slate-900 shadow-[0_0_40px_rgba(227,53,13,0.22),0_20px_50px_rgba(0,0,0,0.55)] ring-2 ring-amber-400/50">
+        {/* Subtle Poké Ball arena center watermark */}
+        <svg
+          viewBox="0 0 100 100"
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1/2 top-1/2 z-0 h-28 w-28 -translate-x-1/2 -translate-y-1/2 opacity-[0.14]"
+        >
+          <circle cx="50" cy="50" r="44" fill="none" stroke="#0f172a" strokeWidth="6" />
+          <line x1="6" y1="50" x2="94" y2="50" stroke="#0f172a" strokeWidth="6" />
+          <circle cx="50" cy="50" r="14" fill="#f8fafc" stroke="#0f172a" strokeWidth="6" />
+        </svg>
         {displayRanks.map((rank, rIdx) =>
           displayFiles.map((file, fIdx) => {
             const square = `${file}${rank}` as Square;
@@ -111,15 +131,15 @@ export function ChessBoard({
               lastMove?.from === square || lastMove?.to === square;
             const isChecked = checkedKingSquare === square;
 
-            let bgClass = isLight ? "bg-amber-100" : "bg-emerald-700/85";
+            let bgClass = isLight ? "bg-amber-50/95" : "bg-emerald-600/90";
             if (isLastMove) {
-              bgClass = isLight ? "bg-yellow-200" : "bg-yellow-500/75";
+              bgClass = isLight ? "bg-amber-200" : "bg-amber-400/85";
             }
             if (isSelected) {
-              bgClass = "bg-sky-400/90";
+              bgClass = "bg-sky-400/95";
             }
             if (isChecked) {
-              bgClass = "bg-red-500/85";
+              bgClass = "bg-red-500/90 animate-pulse";
             }
 
             const pokemonId = piece
@@ -209,6 +229,52 @@ export function ChessBoard({
               </button>
             );
           })
+        )}
+
+        {/* Pawn Promotion Picker Overlay */}
+        {pendingPromotion && playerColor && (
+          <div className="absolute inset-0 z-20 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm">
+            <div className="w-full max-w-xs rounded-2xl border border-amber-400/50 bg-slate-900 p-4 text-center shadow-2xl">
+              <h3 className="mb-3 text-sm font-bold text-amber-300">
+                Choose Evolution (Promotion)
+              </h3>
+              <div className="grid grid-cols-4 gap-2">
+                {PROMOTION_OPTIONS.map((pieceKey) => {
+                  const cfg = playerColor === "w" ? whiteConfig : blackConfig;
+                  const pid = cfg[pieceKey];
+                  return (
+                    <button
+                      key={pieceKey}
+                      type="button"
+                      onClick={() => {
+                        const { from, to } = pendingPromotion;
+                        setPendingPromotion(null);
+                        onMove(from, to, pieceKey);
+                      }}
+                      className="flex flex-col items-center rounded-xl border border-slate-700 bg-slate-800 p-2 transition hover:-translate-y-0.5 hover:border-amber-400 hover:bg-amber-400/15"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={getPokemonSpriteUrl(pid)}
+                        alt={getPokemonName(pid)}
+                        className="h-12 w-12 object-contain"
+                      />
+                      <span className="mt-1 text-xs font-bold text-white">
+                        {PIECE_META[pieceKey].name}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <button
+                type="button"
+                onClick={() => setPendingPromotion(null)}
+                className="mt-3 w-full rounded-lg border border-slate-700 bg-slate-800 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-700"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
         )}
       </div>
     </div>

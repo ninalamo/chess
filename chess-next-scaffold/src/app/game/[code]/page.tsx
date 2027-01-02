@@ -1,14 +1,26 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Chess } from "chess.js";
-import { ArrowLeft, Check, Copy, Play } from "lucide-react";
+import { ArrowLeft, Check, Clock, Copy, Music, Play, Volume2, VolumeX } from "lucide-react";
 import { ChessBoard } from "@/components/ChessBoard";
 import { PokemonPicker } from "@/components/PokemonPicker";
+import {
+  playCaptureSound,
+  playCheckSound,
+  playGameOverSound,
+  playMoveSound,
+  playPokemonCry,
+  startBackgroundMusic,
+  stopBackgroundMusic,
+} from "@/lib/sound";
 import { getOrCreatePlayerId, getSupabaseClient } from "@/lib/supabase";
-import type { GameRecord, GameStatus, PieceConfig, PlayerColor } from "@/types/game";
+import type { GameRecord, GameStatus, PieceConfig, PieceKey, PlayerColor } from "@/types/game";
+
+const TURN_SECONDS = 30;
+const GRACE_SECONDS = 10;
 
 function computeNextStatus(chess: Chess): GameStatus {
   if (chess.isCheckmate()) return "checkmate";
@@ -26,6 +38,29 @@ function GameRoomContent() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [sfxEnabled, setSfxEnabled] = useState(true);
+  const [musicEnabled, setMusicEnabled] = useState(false);
+  const [timerEnabled, setTimerEnabled] = useState(true);
+  const [secondsLeft, setSecondsLeft] = useState(TURN_SECONDS);
+  const [inGracePeriod, setInGracePeriod] = useState(false);
+  const [presentPlayerIds, setPresentPlayerIds] = useState<string[]>([]);
+  const autoMovedForFenRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      stopBackgroundMusic();
+    };
+  }, []);
+
+  const toggleMusic = () => {
+    if (musicEnabled) {
+      stopBackgroundMusic();
+      setMusicEnabled(false);
+    } else {
+      startBackgroundMusic();
+      setMusicEnabled(true);
+    }
+  };
 
   useEffect(() => {
     setPlayerId(getOrCreatePlayerId());
@@ -61,7 +96,13 @@ function GameRoomContent() {
     loadRoom();
 
     const channel = supabase
-      .channel(`game-room-${roomCode}`)
+      .channel(`game-room-${roomCode}`, {
+        config: {
+          presence: {
+            key: playerId || "spectator",
+          },
+        },
+      })
       .on(
         "postgres_changes",
         {
@@ -74,13 +115,21 @@ function GameRoomContent() {
           setGame(payload.new as GameRecord);
         }
       )
-      .subscribe();
+      .on("presence", { event: "sync" }, () => {
+        const state = channel.presenceState();
+        setPresentPlayerIds(Object.keys(state));
+      })
+      .subscribe(async (status) => {
+        if (status === "SUBSCRIBED" && playerId) {
+          await channel.track({ online_at: new Date().toISOString() });
+        }
+      });
 
     return () => {
       isMounted = false;
       supabase.removeChannel(channel);
     };
-  }, [roomCode]);
+  }, [roomCode, playerId]);
 
   const playerColor: PlayerColor | null = useMemo(() => {
     if (!game || !playerId) return null;
@@ -111,26 +160,41 @@ function GameRoomContent() {
     game?.white_player_id && game?.black_player_id
   );
 
+  const opponentId = useMemo(() => {
+    if (!game || !playerColor) return null;
+    return playerColor === "w" ? game.black_player_id : game.white_player_id;
+  }, [game, playerColor]);
+
+  const opponentLeft = Boolean(
+    game &&
+      (game.status === "waiting" || game.status === "active") &&
+      bothPlayersJoined &&
+      opponentId &&
+      presentPlayerIds.length > 0 &&
+      !presentPlayerIds.includes(opponentId)
+  );
+
   const statusText = useMemo(() => {
     if (!game) return "";
     if (game.status === "waiting") {
       return bothPlayersJoined
-        ? "Both players ready — waiting for Host to start!"
-        : "Waiting for opponent to join…";
+        ? "Both Trainers Ready — Waiting for Host to start the battle!"
+        : "Waiting for a rival Trainer to join the arena…";
     }
     if (game.status === "checkmate") {
       const winner = game.turn === "w" ? "Black" : "White";
-      return `Checkmate! ${winner} wins!`;
+      return `Checkmate! Trainer ${winner} wins the battle!`;
     }
-    if (game.status === "stalemate") return "Stalemate! It's a draw.";
-    if (game.status === "draw") return "Draw!";
+    if (game.status === "stalemate") return "Stalemate! The battle ends in a draw.";
+    if (game.status === "draw") return "Draw! Well fought, Trainers.";
 
-    const turnLabel = game.turn === "w" ? "White's Turn" : "Black's Turn";
+    const turnLabel =
+      game.turn === "w" ? "Trainer White's Turn" : "Trainer Black's Turn";
     if (chessInstance.inCheck()) {
       return `${turnLabel} — Check!`;
     }
     return turnLabel;
-  }, [game, chessInstance]);
+  }, [game, bothPlayersJoined, chessInstance]);
 
   const handleCopyCode = async () => {
     try {
@@ -155,6 +219,24 @@ function GameRoomContent() {
 
     if (!moveResult) {
       return;
+    }
+
+    if (sfxEnabled) {
+      const config = moveResult.color === "w" ? game.white_config : game.black_config;
+      const movedPokemonId = config[moveResult.piece as PieceKey];
+      if (movedPokemonId) {
+        playPokemonCry(movedPokemonId);
+      } else {
+        playMoveSound();
+      }
+
+      if (nextChess.isCheckmate() || nextChess.isStalemate() || nextChess.isDraw()) {
+        playGameOverSound();
+      } else if (nextChess.inCheck()) {
+        playCheckSound();
+      } else if (moveResult.captured) {
+        playCaptureSound();
+      }
     }
 
     const nextStatus = computeNextStatus(nextChess);
@@ -227,6 +309,55 @@ function GameRoomContent() {
     setGame({ ...game, status: "active" });
   };
 
+  // Reset turn timer whenever the board position or active turn changes
+  useEffect(() => {
+    setSecondsLeft(TURN_SECONDS);
+    setInGracePeriod(false);
+  }, [game?.fen, game?.status]);
+
+  // Countdown tick while game is active and timer is enabled
+  useEffect(() => {
+    if (!game || game.status !== "active" || !timerEnabled) return;
+
+    const timer = window.setInterval(() => {
+      setSecondsLeft((prev) => {
+        if (prev > 1) return prev - 1;
+        if (!inGracePeriod) {
+          setInGracePeriod(true);
+          return GRACE_SECONDS;
+        }
+        return 0;
+      });
+    }, 1000);
+
+    return () => window.clearInterval(timer);
+  }, [game, inGracePeriod, timerEnabled]);
+
+  // Execute a random legal move when the grace period expires (active player only)
+  useEffect(() => {
+    if (
+      !game ||
+      game.status !== "active" ||
+      !timerEnabled ||
+      !isMyTurn ||
+      !inGracePeriod ||
+      secondsLeft > 0
+    ) {
+      return;
+    }
+
+    if (autoMovedForFenRef.current === game.fen) return;
+    autoMovedForFenRef.current = game.fen;
+
+    const c = new Chess(game.fen);
+    const legalMoves = c.moves({ verbose: true });
+    if (legalMoves.length === 0) return;
+
+    const pick = legalMoves[Math.floor(Math.random() * legalMoves.length)];
+    void handleMove(pick.from, pick.to, pick.promotion);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [game, timerEnabled, isMyTurn, inGracePeriod, secondsLeft]);
+
   if (isLoading) {
     return (
       <main className="mx-auto flex min-h-screen max-w-2xl items-center justify-center p-6">
@@ -240,12 +371,12 @@ function GameRoomContent() {
   if (!game) {
     return (
       <main className="mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center gap-4 p-6 text-center">
-        <p className="text-base font-semibold text-red-600 dark:text-red-400">
+        <p className="text-base font-semibold text-red-400">
           {error ?? "Game not found."}
         </p>
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-4 py-2 text-sm font-semibold text-white dark:bg-zinc-100 dark:text-zinc-900"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-4 py-2 text-sm font-bold text-slate-950"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to Lobby
@@ -254,16 +385,51 @@ function GameRoomContent() {
     );
   }
 
+  if (game.status !== "waiting" && game.status !== "active") {
+    return (
+      <main className="relative flex min-h-screen w-full items-center justify-center bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 p-6 text-center text-slate-100">
+        <div className="w-full max-w-md rounded-2xl border border-slate-700/80 bg-slate-900/80 p-8 shadow-2xl">
+          <h1 className="text-2xl font-extrabold text-amber-300">
+            Arena Closed
+          </h1>
+          <p className="mt-2 text-sm text-slate-400">
+            Room{" "}
+            <span className="font-mono font-bold tracking-widest text-white">
+              {roomCode}
+            </span>{" "}
+            has ended ({game.status}) and can no longer be accessed.
+          </p>
+          <Link
+            href="/"
+            className="mt-6 inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-500 px-5 py-2.5 text-sm font-bold text-white shadow-lg transition hover:from-red-500 hover:to-rose-400"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back to Lobby
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
   const roleLabel =
     playerColor === "w"
-      ? "You are White"
+      ? "Trainer White"
       : playerColor === "b"
-      ? "You are Black"
-      : "Spectating";
+      ? "Trainer Black"
+      : "Spectator";
 
   return (
-    <main className="relative min-h-screen w-full bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 px-4 py-6 text-slate-100 sm:px-6 sm:py-8">
-      <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
+    <main className="relative min-h-screen w-full overflow-x-hidden bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 px-4 py-6 text-slate-100 sm:px-6 sm:py-8">
+      {/* Subtle Poké-stadium ambient glow */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-24 left-1/2 h-80 w-[44rem] -translate-x-1/2 rounded-full bg-red-600/15 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-0 right-0 h-80 w-80 rounded-full bg-emerald-500/10 blur-3xl"
+      />
+      <div className="relative mx-auto flex w-full max-w-4xl flex-col gap-4">
         {/* Top bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-800 bg-slate-900/75 px-4 py-2.5 backdrop-blur">
           <Link
@@ -274,7 +440,55 @@ function GameRoomContent() {
             Lobby
           </Link>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setTimerEnabled((prev) => {
+                  const next = !prev;
+                  if (next) {
+                    setSecondsLeft(TURN_SECONDS);
+                    setInGracePeriod(false);
+                  }
+                  return next;
+                });
+              }}
+              title={timerEnabled ? "Disable turn timer" : "Enable turn timer"}
+              className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
+                timerEnabled
+                  ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-200"
+                  : "border-slate-700 bg-slate-800 text-slate-400 hover:bg-slate-700"
+              }`}
+            >
+              <Clock className="h-3.5 w-3.5" />
+              {timerEnabled ? "Timer On" : "Timer Off"}
+            </button>
+            <button
+              type="button"
+              onClick={toggleMusic}
+              title={musicEnabled ? "Mute music" : "Play music"}
+              className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
+                musicEnabled
+                  ? "border-amber-400/50 bg-amber-400/15 text-amber-200"
+                  : "border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700"
+              }`}
+            >
+              <Music className="h-3.5 w-3.5" />
+              {musicEnabled ? "Music On" : "Music Off"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setSfxEnabled((v) => !v)}
+              title={sfxEnabled ? "Mute move sounds" : "Enable move sounds"}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-200 transition hover:bg-slate-700"
+            >
+              {sfxEnabled ? (
+                <Volume2 className="h-3.5 w-3.5 text-emerald-400" />
+              ) : (
+                <VolumeX className="h-3.5 w-3.5 text-slate-400" />
+              )}
+              SFX
+            </button>
             <span className="rounded-lg border border-amber-400/30 bg-slate-950 px-3 py-1 font-mono text-sm font-bold tracking-[0.2em] text-amber-300">
               {roomCode}
             </span>
@@ -309,11 +523,53 @@ function GameRoomContent() {
           }`}
         >
           <span>{statusText}</span>
-          <span className="rounded-full border border-slate-700 bg-slate-800 px-3 py-0.5 text-xs font-medium text-amber-200">
-            {roleLabel}
-            {isMyTurn ? " • Your move" : ""}
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {game.status === "active" && (
+              <span
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold tabular-nums ${
+                  !timerEnabled
+                    ? "border-slate-700 bg-slate-800 text-slate-400"
+                    : inGracePeriod
+                    ? "animate-pulse border-red-400 bg-red-600/30 text-red-100"
+                    : secondsLeft <= 10
+                    ? "border-amber-400/60 bg-amber-500/20 text-amber-200"
+                    : "border-slate-700 bg-slate-800 text-slate-200"
+                }`}
+              >
+                <Clock className="h-3.5 w-3.5" />
+                {!timerEnabled
+                  ? "No Limit"
+                  : inGracePeriod
+                  ? `Grace +${secondsLeft}s`
+                  : `${secondsLeft}s`}
+              </span>
+            )}
+            <span className="rounded-full border border-slate-700 bg-slate-800 px-3 py-0.5 text-xs font-medium text-amber-200">
+              {roleLabel}
+              {isMyTurn ? " • Your move" : ""}
+            </span>
+          </div>
         </div>
+
+        {opponentLeft && (
+          <div
+            role="alert"
+            className="rounded-xl border border-amber-400/60 bg-amber-950/70 px-4 py-2.5 text-center text-xs font-semibold text-amber-200"
+          >
+            Your opponent left the arena — waiting for them to rejoin…
+          </div>
+        )}
+
+        {game.status === "active" && timerEnabled && inGracePeriod && (
+          <div
+            role="alert"
+            className="animate-pulse rounded-xl border border-red-400/60 bg-red-950/75 px-4 py-2 text-center text-xs font-bold text-red-200"
+          >
+            {isMyTurn
+              ? `Time's up! You have ${secondsLeft}s left before a random move is played for you.`
+              : `Opponent's time is up — ${secondsLeft}s grace period remaining.`}
+          </div>
+        )}
 
         {error && (
           <div
