@@ -443,6 +443,9 @@ function GameRoomContent() {
           : false,
       });
       localVoiceStreamRef.current = stream;
+      localVoiceStreamRef.current.getAudioTracks().forEach((track) => {
+        track.enabled = true;
+      });
       if (withCamera && localVideoRef.current) {
         localVideoRef.current.srcObject = stream;
         void localVideoRef.current.play().catch(() => undefined);
@@ -481,6 +484,11 @@ function GameRoomContent() {
       localVoiceStreamRef.current?.getAudioTracks().forEach((track) => {
         track.enabled = !voiceMuted;
       });
+      peerConnectionRef.current?.getSenders()
+        .filter((sender) => sender.track?.kind === "audio")
+        .forEach((sender) => {
+          if (sender.track) sender.track.enabled = !voiceMuted;
+        });
 
       if (localVideoRef.current) {
         localVideoRef.current.srcObject = localVoiceStreamRef.current;
@@ -1096,7 +1104,7 @@ function GameRoomContent() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => void enableCameraChat()}
+                        onClick={() => void enableVoiceChat(true)}
                         disabled={!bothPlayersJoined}
                         title="Start camera chat"
                         className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-800 text-violet-200 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
@@ -1365,7 +1373,7 @@ function GameRoomContent() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => void enableCameraChat()}
+                  onClick={() => void enableVoiceChat(true)}
                   disabled={!bothPlayersJoined}
                   title={
                     bothPlayersJoined
@@ -1542,7 +1550,11 @@ function GameRoomContent() {
         )}
 
         {/* Gym Battle Court: Opponent HUD + Board + Player HUD */}
-        <div className="relative flex flex-col gap-3">
+        <div
+          className={`relative flex flex-col gap-3 transition-[padding] duration-200 ${
+            chatOpen ? "lg:pr-[25.5rem]" : ""
+          }`}
+        >
           {/* Opponent Trainer Battle Card */}
           <div
             className={`flex items-center justify-between gap-3 rounded-[1.25rem] border px-3.5 py-2.5 transition ${
