@@ -117,6 +117,9 @@ function computeStatus(chess: Chess) {
   return "active";
 }
 
+const STARTING_FEN =
+  "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+
 export async function POST(request: NextRequest) {
   if (!validOrigin(request)) return jsonError("Invalid origin", 403);
   if (!request.headers.get("content-type")?.includes("application/json")) {
@@ -296,6 +299,50 @@ export async function POST(request: NextRequest) {
         .in("status", ["waiting", "active"]);
       if (updateError) return jsonError("Could not end game", 500);
       return Response.json({ success: true });
+    }
+
+    if (action === "reset") {
+      const gameId = typeof body.gameId === "string" ? body.gameId : "";
+      const { data: game, error } = await supabase
+        .from("games")
+        .select("id, status, white_player_id, black_player_id")
+        .eq("id", gameId)
+        .maybeSingle();
+      if (error || !game) return jsonError("Room not found", 404);
+
+      let resetPlayer: "w" | "b";
+      let winner: "w" | "b";
+      if (game.white_player_id === playerId) {
+        resetPlayer = "w";
+        winner = "b";
+      } else if (game.black_player_id === playerId) {
+        resetPlayer = "b";
+        winner = "w";
+      } else {
+        return jsonError("You are not seated in this room", 403);
+      }
+      if (!["waiting", "active", "checkmate", "stalemate", "draw"].includes(game.status)) {
+        return jsonError("Game cannot be reset", 409);
+      }
+
+      const { data: updated, error: updateError } = await supabase
+        .from("games")
+        .update({
+          fen: STARTING_FEN,
+          status: "waiting",
+          turn: "w",
+          last_move: {
+            reset: true,
+            resetBy: resetPlayer,
+            winner,
+          },
+        })
+        .eq("id", gameId)
+        .select("id")
+        .maybeSingle();
+      if (updateError) return jsonError("Could not reset game", 500);
+      if (!updated) return jsonError("Game changed; retry", 409);
+      return Response.json({ success: true, winner });
     }
 
     if (action === "leave") {

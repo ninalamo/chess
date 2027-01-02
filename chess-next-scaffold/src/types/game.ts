@@ -19,11 +19,14 @@ export interface PieceConfig {
 }
 
 export interface LastMove {
-  from: string;
-  to: string;
+  from?: string;
+  to?: string;
   captured?: boolean;
   attackerPokemonId?: number;
   defenderPokemonId?: number;
+  reset?: boolean;
+  resetBy?: PlayerColor;
+  winner?: PlayerColor;
 }
 
 export interface GameRecord {

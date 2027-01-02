@@ -4,7 +4,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Chess, type Square } from "chess.js";
-import { ArrowLeft, Check, Clock, Copy, MessageCircle, Mic, MicOff, Music, Play, Video, VideoOff, Volume2, VolumeX } from "lucide-react";
+import { ArrowLeft, Check, Clock, Copy, MessageCircle, Mic, MicOff, Music, Play, RotateCcw, Video, VideoOff, Volume2, VolumeX } from "lucide-react";
 import { ChessBoard } from "@/components/ChessBoard";
 import { getPokemonName, getPokemonSpriteUrl } from "@/lib/pokemon";
 import {
@@ -47,6 +47,7 @@ function GameRoomContent() {
   const [secondsLeft, setSecondsLeft] = useState(TURN_SECONDS);
   const [inGracePeriod, setInGracePeriod] = useState(false);
   const [autoMoveNotice, setAutoMoveNotice] = useState<string | null>(null);
+  const [resetNotice, setResetNotice] = useState<string | null>(null);
   const [voiceEnabled, setVoiceEnabled] = useState(false);
   const [voiceMuted, setVoiceMuted] = useState(false);
   const [cameraEnabled, setCameraEnabled] = useState(false);
@@ -129,6 +130,11 @@ function GameRoomContent() {
         );
         const loadedGame = data as GameRecord;
         gameRef.current = loadedGame;
+        if (loadedGame.last_move?.reset && loadedGame.last_move.winner) {
+          setResetNotice(
+            `Game reset. Trainer ${loadedGame.last_move.winner === "w" ? "White" : "Black"} wins.`
+          );
+        }
         setGame(loadedGame);
       }
       setIsLoading(false);
@@ -164,6 +170,11 @@ function GameRoomContent() {
           }
           bothPlayersJoinedRef.current = nextBothJoined;
           gameRef.current = nextGame;
+          if (nextGame.last_move?.reset && nextGame.last_move.winner) {
+            setResetNotice(
+              `Game reset. Trainer ${nextGame.last_move.winner === "w" ? "White" : "Black"} wins.`
+            );
+          }
           setGame(nextGame);
           const capture = nextGame.last_move;
           if (
@@ -707,6 +718,40 @@ function GameRoomContent() {
     }
   };
 
+  const handleResetGame = async () => {
+    if (!game || !playerColor || !bothPlayersJoined) return;
+    if (
+      !window.confirm(
+        "Reset the board and keep this room open? You will forfeit this match and the other Trainer will win."
+      )
+    ) {
+      return;
+    }
+    setError(null);
+
+    try {
+      const response = await fetch("/api/games", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ action: "reset", gameId: game.id }),
+      });
+      const result = (await response.json()) as {
+        error?: string;
+        winner?: PlayerColor;
+      };
+      if (!response.ok) {
+        setError(result.error ?? "Could not reset game.");
+        return;
+      }
+      setResetNotice(
+        `Game reset. Trainer ${result.winner === "w" ? "White" : "Black"} wins.`
+      );
+    } catch {
+      setError("Could not reset game.");
+    }
+  };
+
   // Reset turn timer whenever the board position or active turn changes
   useEffect(() => {
     setSecondsLeft(TURN_SECONDS);
@@ -780,6 +825,14 @@ function GameRoomContent() {
     }, 8000);
     return () => window.clearTimeout(timeout);
   }, [rivalJoinedNotice]);
+
+  useEffect(() => {
+    if (!resetNotice) return;
+    const timeout = window.setTimeout(() => {
+      setResetNotice(null);
+    }, 9000);
+    return () => window.clearTimeout(timeout);
+  }, [resetNotice]);
 
   if (isLoading) {
     return (
@@ -920,6 +973,17 @@ function GameRoomContent() {
                           aria-label="Start camera chat"
                         >
                           <Video className="h-4 w-4" />
+                        </button>
+                      )}
+                      {bothPlayersJoined && (
+                        <button
+                          type="button"
+                          onClick={() => void handleResetGame()}
+                          title="Reset the board; the other Trainer wins this match"
+                          className="inline-flex items-center gap-1 rounded-lg border border-amber-400/50 bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" />
+                          Reset Game
                         </button>
                       )}
                       <button
@@ -1303,6 +1367,16 @@ function GameRoomContent() {
           >
             <span aria-hidden="true" className="mr-2">🎉</span>
             {rivalJoinedNotice}
+          </div>
+        )}
+
+        {resetNotice && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="rounded-xl border border-amber-400/60 bg-amber-950/80 px-4 py-3 text-center text-sm font-bold text-amber-100 shadow-lg"
+          >
+            {resetNotice}
           </div>
         )}
 
