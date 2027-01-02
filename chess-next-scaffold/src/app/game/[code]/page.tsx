@@ -53,6 +53,10 @@ function GameRoomContent() {
   const [cameraEnabled, setCameraEnabled] = useState(false);
   const [cameraMuted, setCameraMuted] = useState(false);
   const [voiceStatus, setVoiceStatus] = useState("Voice Chat");
+  const [callState, setCallState] = useState<
+    "idle" | "ringing" | "incoming" | "connected"
+  >("idle");
+  const [incomingCallerName, setIncomingCallerName] = useState("Trainer");
   const [chatOpen, setChatOpen] = useState(false);
   const [chatDraft, setChatDraft] = useState("");
   const [chatUnread, setChatUnread] = useState(0);
@@ -77,6 +81,7 @@ function GameRoomContent() {
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
   const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
   const voiceSignalHandlerRef = useRef<((payload: Record<string, unknown>) => void) | null>(null);
+  const callTimeoutRef = useRef<number | null>(null);
   const channelRef = useRef<ReturnType<
     ReturnType<typeof getSupabaseClient>["channel"]
   > | null>(null);
@@ -373,16 +378,43 @@ function GameRoomContent() {
 
   useEffect(() => {
     voiceSignalHandlerRef.current = (payload) => {
-      if (!voiceEnabled) return;
       if (payload.to && payload.to !== playerId) return;
       if (!payload.from || payload.from === playerId) return;
 
-      if (payload.type === "ready") {
-        if (playerColor === "w") {
-          void createVoiceOffer(String(payload.from));
-        } else {
-          sendVoiceSignal({ type: "ready", to: String(payload.from) });
-        }
+      if (payload.type === "call_invite") {
+        setIncomingCallerName(
+          payload.from === game?.white_player_id
+            ? presentAliases[payload.from as string] || "Trainer White"
+            : presentAliases[payload.from as string] || "Trainer Black"
+        );
+        setCallState("incoming");
+        setVoiceStatus("Incoming call");
+        if (callTimeoutRef.current) window.clearTimeout(callTimeoutRef.current);
+        callTimeoutRef.current = window.setTimeout(() => {
+          sendVoiceSignal({ type: "call_cancel", to: String(payload.from) });
+          setCallState("idle");
+          setVoiceStatus("Call missed");
+        }, 20000);
+      }
+
+      if (payload.type === "call_decline") {
+        if (callTimeoutRef.current) window.clearTimeout(callTimeoutRef.current);
+        disableVoiceChat();
+        setVoiceStatus("Call declined");
+        setCallState("idle");
+      }
+
+      if (payload.type === "call_cancel") {
+        setCallState("idle");
+        setVoiceStatus("Call missed");
+      }
+
+      if (payload.type === "call_answer") {
+        if (callTimeoutRef.current) window.clearTimeout(callTimeoutRef.current);
+        setCallState("connected");
+        setVoiceEnabled(true);
+        setVoiceStatus("Connected");
+        void createVoiceOffer(String(payload.from));
       }
 
       if (payload.type === "offer" && payload.description) {
@@ -420,7 +452,7 @@ function GameRoomContent() {
     return () => {
       voiceSignalHandlerRef.current = null;
     };
-  }, [voiceEnabled, playerId, playerColor]);
+  }, [voiceEnabled, playerId, playerColor, game, presentAliases]);
 
   const enableVoiceChat = async (withCamera = false) => {
     if (!bothPlayersJoined || !playerColor) {
@@ -453,13 +485,88 @@ function GameRoomContent() {
       setVoiceMuted(false);
       setCameraEnabled(withCamera);
       setCameraMuted(false);
-      setVoiceEnabled(true);
-      setVoiceStatus("Connecting");
-      sendVoiceSignal({ type: "ready" });
+      setVoiceEnabled(false);
+      setCallState("ringing");
+      setVoiceStatus("Ringing…");
+      const target =
+        playerId === game?.white_player_id
+          ? game?.black_player_id
+          : game?.white_player_id;
+      if (!target) throw new Error("Opponent unavailable");
+      sendVoiceSignal({ type: "call_invite", to: target });
+      if (callTimeoutRef.current) window.clearTimeout(callTimeoutRef.current);
+      callTimeoutRef.current = window.setTimeout(() => {
+        sendVoiceSignal({ type: "call_cancel", to: target });
+        disableVoiceChat();
+        setCallState("idle");
+        setVoiceStatus("No answer");
+      }, 20000);
     } catch {
       setVoiceStatus("Microphone unavailable");
       setError("Microphone access was denied or unavailable.");
     }
+  };
+
+  const answerIncomingCall = async (withVideo = false) => {
+    if (!bothPlayersJoined || !playerColor) return;
+    if (callTimeoutRef.current) {
+      window.clearTimeout(callTimeoutRef.current);
+      callTimeoutRef.current = null;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+        video: withVideo
+          ? {
+              width: { ideal: 640 },
+              height: { ideal: 360 },
+              facingMode: "user",
+            }
+          : false,
+      });
+      stream.getAudioTracks().forEach((track) => {
+        track.enabled = true;
+      });
+      localVoiceStreamRef.current = stream;
+      setVoiceMuted(false);
+      setCameraEnabled(withVideo);
+      setCameraMuted(false);
+      setVoiceEnabled(true);
+      setCallState("connected");
+      setVoiceStatus("Connected");
+
+      const callerId =
+        playerId === game?.white_player_id
+          ? game?.black_player_id
+          : game?.white_player_id;
+      if (callerId) {
+        sendVoiceSignal({ type: "call_answer", to: callerId });
+      }
+    } catch {
+      setCallState("idle");
+      setVoiceStatus("Microphone unavailable");
+      setError("Microphone access was denied or unavailable.");
+    }
+  };
+
+  const declineIncomingCall = () => {
+    if (callTimeoutRef.current) {
+      window.clearTimeout(callTimeoutRef.current);
+      callTimeoutRef.current = null;
+    }
+    const callerId =
+      playerId === game?.white_player_id
+        ? game?.black_player_id
+        : game?.white_player_id;
+    if (callerId) {
+      sendVoiceSignal({ type: "call_decline", to: callerId });
+    }
+    setCallState("idle");
+    setVoiceStatus("Call declined");
   };
 
   const enableCameraChat = async () => {
@@ -531,6 +638,10 @@ function GameRoomContent() {
   };
 
   const disableVoiceChat = () => {
+    if (callTimeoutRef.current) {
+      window.clearTimeout(callTimeoutRef.current);
+      callTimeoutRef.current = null;
+    }
     localVoiceStreamRef.current?.getTracks().forEach((track) => track.stop());
     localVoiceStreamRef.current = null;
     peerConnectionRef.current?.close();
@@ -543,6 +654,7 @@ function GameRoomContent() {
     setCameraMuted(false);
     setVoiceEnabled(false);
     setVoiceStatus("Voice Chat");
+    setCallState("idle");
   };
 
   const toggleVoiceMute = () => {
@@ -1016,6 +1128,23 @@ function GameRoomContent() {
   return (
     <main className="relative min-h-screen w-full overflow-x-hidden bg-[#f5f5f7] px-2 py-2 text-[#1d1d1f] sm:px-3 sm:py-3 lg:px-4">
       <audio ref={remoteAudioRef} autoPlay playsInline />
+      {cameraEnabled && (
+        <div className="fixed left-2 top-[5.25rem] z-[45] flex flex-col gap-2 sm:left-3 lg:left-4">
+          <video
+            ref={remoteVideoRef}
+            autoPlay
+            playsInline
+            className="h-28 w-40 rounded-xl border-2 border-emerald-400 bg-slate-950 object-cover shadow-2xl sm:h-32 sm:w-48"
+          />
+          <video
+            ref={localVideoRef}
+            autoPlay
+            muted
+            playsInline
+            className="h-20 w-32 self-end rounded-xl border-2 border-slate-800 bg-slate-950 object-cover shadow-2xl sm:h-24 sm:w-36"
+          />
+        </div>
+      )}
       {playerColor && (
         <>
           {chatOpen && (
@@ -1071,7 +1200,14 @@ function GameRoomContent() {
                       )}
                       <button
                         type="button"
-                        onClick={disableVoiceChat}
+                        onClick={() => {
+                          const target =
+                            playerId === game?.white_player_id
+                              ? game?.black_player_id
+                              : game?.white_player_id;
+                          if (target) sendVoiceSignal({ type: "call_cancel", to: target });
+                          disableVoiceChat();
+                        }}
                         title="Leave voice chat"
                         className="flex h-8 w-8 items-center justify-center rounded-full bg-red-500/20 text-red-200 transition hover:bg-red-500/30"
                         aria-label="Leave voice chat"
@@ -1103,24 +1239,6 @@ function GameRoomContent() {
                   </button>
                 </div>
               </div>
-
-              {cameraEnabled && (
-                <div className="grid grid-cols-2 gap-1.5 border-b border-slate-800 bg-slate-900 p-2">
-                  <video
-                    ref={localVideoRef}
-                    autoPlay
-                    muted
-                    playsInline
-                    className="h-[7.5rem] w-full rounded-lg bg-slate-950 object-cover"
-                  />
-                  <video
-                    ref={remoteVideoRef}
-                    autoPlay
-                    playsInline
-                    className="h-[7.5rem] w-full rounded-lg bg-slate-950 object-cover"
-                  />
-                </div>
-              )}
 
               <div className="flex-1 space-y-2 overflow-y-auto px-3 py-3">
                 {chatMessages.length === 0 ? (
@@ -1350,20 +1468,6 @@ function GameRoomContent() {
                     ? "Retry Voice"
                     : "Join Voice"}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => void enableVoiceChat(true)}
-                  disabled={!bothPlayersJoined}
-                  title={
-                    bothPlayersJoined
-                      ? "Join with microphone and camera"
-                      : "Camera chat unlocks when both Trainers join"
-                  }
-                  className="inline-flex items-center gap-1 rounded-lg border border-violet-400/50 bg-violet-500/15 px-2.5 py-1 text-xs font-semibold text-violet-200 transition hover:bg-violet-500/25 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <Video className="h-3.5 w-3.5" />
-                  Join with Camera
-                </button>
               </>
             )}
             {bothPlayersJoined && playerColor && (
@@ -1440,6 +1544,61 @@ function GameRoomContent() {
             className="rounded-xl border border-amber-400/60 bg-amber-950/70 px-4 py-2.5 text-center text-xs font-semibold text-amber-200"
           >
             Your opponent left the arena — waiting for them to rejoin…
+          </div>
+        )}
+
+        {callState === "incoming" && (
+          <div
+            role="dialog"
+            aria-label="Incoming voice call"
+            className="fixed left-1/2 top-20 z-[70] flex w-[calc(100vw-2rem)] max-w-sm -translate-x-1/2 items-center justify-between gap-3 rounded-2xl border border-sky-400/60 bg-slate-950 px-4 py-3 text-white shadow-2xl"
+          >
+            <div>
+              <p className="text-sm font-bold">Incoming call</p>
+              <p className="mt-0.5 text-xs text-slate-400">
+                {incomingCallerName} is calling
+              </p>
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={declineIncomingCall}
+                className="rounded-full bg-red-600 px-3 py-2 text-xs font-bold text-white"
+              >
+                Decline
+              </button>
+              <button
+                type="button"
+                onClick={() => void answerIncomingCall(false)}
+                className="rounded-full bg-sky-500 px-3 py-2 text-xs font-bold text-slate-950"
+              >
+                Answer Audio
+              </button>
+              <button
+                type="button"
+                onClick={() => void answerIncomingCall(true)}
+                className="rounded-full bg-emerald-500 px-3 py-2 text-xs font-bold text-slate-950"
+              >
+                Answer Video
+              </button>
+            </div>
+          </div>
+        )}
+
+        {callState === "ringing" && (
+          <div
+            role="status"
+            className="fixed left-1/2 top-20 z-[70] flex -translate-x-1/2 items-center gap-2 rounded-full border border-sky-400/60 bg-slate-950 px-4 py-2 text-xs font-bold text-sky-200 shadow-2xl"
+          >
+            <span className="h-2 w-2 animate-pulse rounded-full bg-sky-400" />
+            Calling {oppDisplayName}…
+            <button
+              type="button"
+              onClick={disableVoiceChat}
+              className="ml-1 rounded-full bg-red-600 px-2.5 py-1 text-[10px] text-white"
+            >
+              Cancel
+            </button>
           </div>
         )}
 
