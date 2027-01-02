@@ -4,7 +4,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Chess, type Square } from "chess.js";
-import { ArrowLeft, Check, Clock, Copy, Music, Play, Volume2, VolumeX } from "lucide-react";
+import { ArrowLeft, Check, Clock, Copy, Mic, MicOff, Music, Play, Volume2, VolumeX } from "lucide-react";
 import { ChessBoard } from "@/components/ChessBoard";
 import { getPokemonName, getPokemonSpriteUrl } from "@/lib/pokemon";
 import {
@@ -47,6 +47,9 @@ function GameRoomContent() {
   const [secondsLeft, setSecondsLeft] = useState(TURN_SECONDS);
   const [inGracePeriod, setInGracePeriod] = useState(false);
   const [autoMoveNotice, setAutoMoveNotice] = useState<string | null>(null);
+  const [voiceEnabled, setVoiceEnabled] = useState(false);
+  const [voiceMuted, setVoiceMuted] = useState(false);
+  const [voiceStatus, setVoiceStatus] = useState("Voice Chat");
   const [presentPlayerIds, setPresentPlayerIds] = useState<string[]>([]);
   const [showMatchControls, setShowMatchControls] = useState(false);
   const [attackCutScene, setAttackCutScene] = useState<{
@@ -57,6 +60,10 @@ function GameRoomContent() {
   const moveInFlightRef = useRef(false);
   const startInFlightRef = useRef(false);
   const bothPlayersJoinedRef = useRef(false);
+  const localVoiceStreamRef = useRef<MediaStream | null>(null);
+  const peerConnectionRef = useRef<RTCPeerConnection | null>(null);
+  const remoteAudioRef = useRef<HTMLAudioElement | null>(null);
+  const voiceSignalHandlerRef = useRef<((payload: Record<string, unknown>) => void) | null>(null);
   const channelRef = useRef<ReturnType<
     ReturnType<typeof getSupabaseClient>["channel"]
   > | null>(null);
@@ -176,6 +183,9 @@ function GameRoomContent() {
           setInGracePeriod(false);
         }
       })
+      .on("broadcast", { event: "voice_signal" }, ({ payload }) => {
+        voiceSignalHandlerRef.current?.(payload as Record<string, unknown>);
+      })
       .subscribe(async (status) => {
         if (status === "SUBSCRIBED" && playerId) {
           await channel.track({
@@ -222,6 +232,169 @@ function GameRoomContent() {
   const bothPlayersJoined = Boolean(
     game?.white_player_id && game?.black_player_id
   );
+
+  const sendVoiceSignal = (payload: Record<string, unknown>) => {
+    channelRef.current?.send({
+      type: "broadcast",
+      event: "voice_signal",
+      payload: {
+        ...payload,
+        from: playerId,
+      },
+    });
+  };
+
+  const createVoicePeer = () => {
+    if (peerConnectionRef.current) return peerConnectionRef.current;
+
+    const peer = new RTCPeerConnection({
+      iceServers: [{ urls: "stun:stun.l.google.com:19302" }],
+    });
+    peer.onicecandidate = (event) => {
+      if (event.candidate) {
+        sendVoiceSignal({
+          type: "candidate",
+          candidate: event.candidate.toJSON(),
+          to: playerId === game?.white_player_id ? game?.black_player_id : game?.white_player_id,
+        });
+      }
+    };
+    peer.ontrack = (event) => {
+      if (remoteAudioRef.current) {
+        remoteAudioRef.current.srcObject = event.streams[0] ?? null;
+        void remoteAudioRef.current.play().catch(() => undefined);
+      }
+    };
+    peer.onconnectionstatechange = () => {
+      if (peer.connectionState === "connected") {
+        setVoiceStatus("Connected");
+      } else if (peer.connectionState === "disconnected") {
+        setVoiceStatus("Rival disconnected");
+      } else if (peer.connectionState === "failed") {
+        setVoiceStatus("Connection failed");
+      }
+    };
+
+    localVoiceStreamRef.current?.getTracks().forEach((track) => {
+      peer.addTrack(track, localVoiceStreamRef.current as MediaStream);
+    });
+    peerConnectionRef.current = peer;
+    return peer;
+  };
+
+  const createVoiceOffer = async (target: string) => {
+    if (!voiceEnabled || !playerId) return;
+    const peer = createVoicePeer();
+    if (peer.signalingState !== "stable") return;
+    const offer = await peer.createOffer();
+    await peer.setLocalDescription(offer);
+    sendVoiceSignal({
+      type: "offer",
+      description: peer.localDescription?.toJSON(),
+      to: target,
+    });
+  };
+
+  useEffect(() => {
+    voiceSignalHandlerRef.current = (payload) => {
+      if (!voiceEnabled) return;
+      if (payload.to && payload.to !== playerId) return;
+      if (!payload.from || payload.from === playerId) return;
+
+      if (payload.type === "ready") {
+        if (playerColor === "w") {
+          void createVoiceOffer(String(payload.from));
+        } else {
+          sendVoiceSignal({ type: "ready", to: String(payload.from) });
+        }
+      }
+
+      if (payload.type === "offer" && payload.description) {
+        void (async () => {
+          const peer = createVoicePeer();
+          await peer.setRemoteDescription(
+            payload.description as RTCSessionDescriptionInit
+          );
+          const answer = await peer.createAnswer();
+          await peer.setLocalDescription(answer);
+          sendVoiceSignal({
+            type: "answer",
+            description: peer.localDescription?.toJSON(),
+            to: String(payload.from),
+          });
+        })().catch(() => setVoiceStatus("Connection failed"));
+      }
+
+      if (payload.type === "answer" && payload.description) {
+        void (async () => {
+          const peer = peerConnectionRef.current;
+          if (!peer) return;
+          await peer.setRemoteDescription(
+            payload.description as RTCSessionDescriptionInit
+          );
+        })().catch(() => setVoiceStatus("Connection failed"));
+      }
+
+      if (payload.type === "candidate" && payload.candidate) {
+        void peerConnectionRef.current
+          ?.addIceCandidate(payload.candidate as RTCIceCandidateInit)
+          .catch(() => undefined);
+      }
+    };
+    return () => {
+      voiceSignalHandlerRef.current = null;
+    };
+  }, [voiceEnabled, playerId, playerColor]);
+
+  const enableVoiceChat = async () => {
+    if (!bothPlayersJoined || !playerColor) {
+      setError("Voice chat is available after both Trainers join.");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      });
+      localVoiceStreamRef.current = stream;
+      setVoiceMuted(false);
+      setVoiceEnabled(true);
+      setVoiceStatus("Connecting");
+      sendVoiceSignal({ type: "ready" });
+    } catch {
+      setVoiceStatus("Microphone unavailable");
+      setError("Microphone access was denied or unavailable.");
+    }
+  };
+
+  const disableVoiceChat = () => {
+    localVoiceStreamRef.current?.getTracks().forEach((track) => track.stop());
+    localVoiceStreamRef.current = null;
+    peerConnectionRef.current?.close();
+    peerConnectionRef.current = null;
+    if (remoteAudioRef.current) remoteAudioRef.current.srcObject = null;
+    setVoiceMuted(false);
+    setVoiceEnabled(false);
+    setVoiceStatus("Voice Chat");
+  };
+
+  const toggleVoiceMute = () => {
+    const nextMuted = !voiceMuted;
+    localVoiceStreamRef.current?.getAudioTracks().forEach((track) => {
+      track.enabled = !nextMuted;
+    });
+    setVoiceMuted(nextMuted);
+  };
+
+  useEffect(() => {
+    return () => {
+      localVoiceStreamRef.current?.getTracks().forEach((track) => track.stop());
+      peerConnectionRef.current?.close();
+    };
+  }, []);
 
   const opponentId = useMemo(() => {
     if (!game || !playerColor) return null;
@@ -575,6 +748,7 @@ function GameRoomContent() {
 
   return (
     <main className="relative min-h-screen w-full overflow-x-hidden bg-[#f5f5f7] px-2 py-2 text-[#1d1d1f] sm:px-3 sm:py-3 lg:px-4">
+      <audio ref={remoteAudioRef} autoPlay playsInline />
       <div className="relative mx-auto flex w-full max-w-none flex-col gap-2 sm:gap-3">
         {/* Compact floating match controls */}
         <div className="sticky top-2 z-40 flex items-center justify-between gap-2 rounded-[1.25rem] border border-white/80 bg-white/85 px-3 py-2 shadow-[0_8px_30px_rgba(15,23,42,0.08)] backdrop-blur-xl sm:px-4">
@@ -666,6 +840,52 @@ function GameRoomContent() {
               )}
               SFX
             </button>
+            {voiceEnabled ? (
+              <>
+                <button
+                  type="button"
+                  onClick={toggleVoiceMute}
+                  title={voiceMuted ? "Unmute microphone" : "Mute microphone"}
+                  className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
+                    voiceMuted
+                      ? "border-slate-700 bg-slate-800 text-slate-400"
+                      : "border-emerald-400/50 bg-emerald-500/15 text-emerald-200"
+                  }`}
+                >
+                  {voiceMuted ? (
+                    <MicOff className="h-3.5 w-3.5" />
+                  ) : (
+                    <Mic className="h-3.5 w-3.5" />
+                  )}
+                  {voiceMuted ? "Mic Muted" : "Mic On"}
+                </button>
+                <button
+                  type="button"
+                  onClick={disableVoiceChat}
+                  className="inline-flex items-center gap-1 rounded-lg border border-red-400/50 bg-red-500/15 px-2.5 py-1 text-xs font-semibold text-red-200 transition hover:bg-red-500/25"
+                >
+                  <MicOff className="h-3.5 w-3.5" />
+                  Leave Voice
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void enableVoiceChat()}
+                disabled={!bothPlayersJoined}
+                title={
+                  bothPlayersJoined
+                    ? voiceStatus
+                    : "Voice chat unlocks when both Trainers join"
+                }
+                className="inline-flex items-center gap-1 rounded-lg border border-sky-400/50 bg-sky-500/15 px-2.5 py-1 text-xs font-semibold text-sky-200 transition hover:bg-sky-500/25 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Mic className="h-3.5 w-3.5" />
+                {voiceStatus === "Microphone unavailable"
+                  ? "Retry Voice"
+                  : "Join Voice"}
+              </button>
+            )}
             <button
               type="button"
               onClick={handleCopyCode}
