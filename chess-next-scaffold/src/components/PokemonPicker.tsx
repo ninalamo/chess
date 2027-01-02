@@ -33,6 +33,7 @@ export function PokemonPicker({
   const [type, setType] = useState("all");
   const [category, setCategory] = useState("all");
   const [visibleCount, setVisibleCount] = useState(120);
+  const [previewId, setPreviewId] = useState<number | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -53,6 +54,7 @@ export function PokemonPicker({
     options.find((p) => p.id === id)?.spriteUrl ?? getPokemonSpriteUrl(id);
 
   const handleSelectPokemon = (pokemonId: number) => {
+    setPreviewId(pokemonId);
     onChange({
       ...value,
       [activePiece]: pokemonId,
@@ -102,6 +104,10 @@ export function PokemonPicker({
   }, [category, generation, options, search, type]);
 
   const visibleOptions = filteredOptions.slice(0, visibleCount);
+  const previewPokemon =
+    options.find((pokemon) => pokemon.id === previewId) ??
+    options.find((pokemon) => pokemon.id === value[activePiece]) ??
+    options[0];
 
   const badgeClasses =
     accentColor === "white"
@@ -128,7 +134,10 @@ export function PokemonPicker({
             <button
               key={piece}
               type="button"
-              onClick={() => setActivePiece(piece)}
+              onClick={() => {
+                setActivePiece(piece);
+                setPreviewId(value[piece]);
+              }}
               className={`relative flex flex-col items-center rounded-xl border-2 p-2.5 transition duration-150 hover:-translate-y-0.5 ${
                 selected
                   ? "border-[#E3350D] bg-[#FFCB05]/20 shadow-sm ring-2 ring-[#FFCB05]/60"
@@ -172,7 +181,10 @@ export function PokemonPicker({
             <button
               key={preset.id}
               type="button"
-              onClick={() => onChange(preset.config)}
+              onClick={() => {
+                setPreviewId(preset.config[activePiece]);
+                onChange(preset.config);
+              }}
               className="flex items-center gap-2 rounded-xl border-2 border-slate-200 bg-[#f7f7f7] p-2 text-left transition hover:-translate-y-0.5 hover:border-[#30A7D7] hover:bg-white"
               title={preset.description}
             >
@@ -279,45 +291,120 @@ export function PokemonPicker({
         Showing {visibleOptions.length} of {filteredOptions.length} Pokémon
       </p>
 
-      {/* Pokemon sprite grid */}
-      <div className="grid max-h-56 grid-cols-5 gap-1.5 overflow-y-auto rounded-xl border-2 border-slate-200 bg-[#f2f2f2] p-2.5 sm:grid-cols-6">
-        {visibleOptions.map((pokemon) => {
-          const isChosen = value[activePiece] === pokemon.id;
-          return (
-            <button
-              key={pokemon.id}
-              type="button"
-              onClick={() => handleSelectPokemon(pokemon.id)}
-              title={pokemon.name}
-              className={`flex flex-col items-center rounded-lg border-2 p-1.5 transition hover:scale-105 ${
-                isChosen
-                  ? "border-[#E3350D] bg-white shadow-sm ring-1 ring-[#FFCB05]"
-                  : "border-transparent bg-white/70 hover:border-[#30A7D7] hover:bg-white"
-              }`}
-            >
+      <div className="grid items-stretch gap-3 lg:grid-cols-[13rem_minmax(0,1fr)]">
+        {previewPokemon && (
+          <aside
+            aria-label="Pokemon Pokedex preview"
+            className="relative overflow-hidden rounded-2xl border-4 border-[#232323] bg-[#d6e4d8] p-3 shadow-[inset_0_0_0_3px_rgba(255,255,255,0.55),0_8px_18px_rgba(15,23,42,0.16)]"
+          >
+            <div className="mb-2 flex items-center gap-2 border-b-2 border-[#232323]/20 pb-2">
+              <span className="h-3 w-3 rounded-full border-2 border-slate-900 bg-[#30A7D7] shadow-[0_0_8px_rgba(48,167,215,0.9)]" />
+              <span className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-700">
+                Pokedex Entry
+              </span>
+            </div>
+            <div className="mb-2 flex aspect-square items-center justify-center rounded-xl border-2 border-slate-900/20 bg-[radial-gradient(circle,#ffffff_0%,#b8d8cc_65%,#79a38f_100%)] p-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={pokemon.spriteUrl ?? getPokemonSpriteUrl(pokemon.id)}
-                alt={pokemon.name}
-                className="h-10 w-10 object-contain"
-                loading="lazy"
+                src={
+                  previewPokemon.spriteUrl ??
+                  getPokemonSpriteUrl(previewPokemon.id)
+                }
+                alt={previewPokemon.name}
+                className="h-full w-full object-contain drop-shadow-[0_10px_8px_rgba(15,23,42,0.28)]"
               />
-              <span className="w-full truncate text-center text-[10px] font-semibold text-[#313131]">
-                {pokemon.name}
-              </span>
+            </div>
+            <div className="rounded-lg border-2 border-slate-900/15 bg-slate-950 px-3 py-2 text-white">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-[#30A7D7]">
+                #{String(previewPokemon.id).padStart(4, "0")}
+              </p>
+              <h3 className="truncate text-base font-black text-white">
+                {previewPokemon.name}
+              </h3>
+              <p className="mt-1 text-[10px] font-semibold text-slate-300">
+                {previewPokemon.category ?? "Unknown category"}
+              </p>
+            </div>
+            <div className="mt-2 grid grid-cols-2 gap-1.5">
+              <div className="rounded-lg bg-white/80 px-2 py-1.5">
+                <p className="text-[9px] font-black uppercase tracking-wider text-slate-500">
+                  Generation
+                </p>
+                <p className="text-xs font-extrabold text-slate-900">
+                  {previewPokemon.generation ?? "—"}
+                </p>
+              </div>
+              <div className="rounded-lg bg-white/80 px-2 py-1.5">
+                <p className="text-[9px] font-black uppercase tracking-wider text-slate-500">
+                  Egg Group
+                </p>
+                <p className="truncate text-xs font-extrabold text-slate-900">
+                  {previewPokemon.eggGroups?.join(", ") || "—"}
+                </p>
+              </div>
+            </div>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {(previewPokemon.types ?? []).map((pokemonType) => (
+                <span
+                  key={pokemonType}
+                  className="rounded-full border border-slate-900/20 bg-white px-2 py-1 text-[10px] font-black capitalize text-slate-800"
+                >
+                  {pokemonType}
+                </span>
+              ))}
+              {(previewPokemon.types ?? []).length === 0 && (
+                <span className="rounded-full border border-slate-900/20 bg-white px-2 py-1 text-[10px] font-black text-slate-800">
+                  Unknown type
+                </span>
+              )}
+            </div>
+          </aside>
+        )}
+
+        <div>
+          <div className="grid max-h-56 grid-cols-5 gap-1.5 overflow-y-auto rounded-xl border-2 border-slate-200 bg-[#f2f2f2] p-2.5 sm:grid-cols-6">
+            {visibleOptions.map((pokemon) => {
+              const isChosen = value[activePiece] === pokemon.id;
+              const isPreviewed = previewPokemon?.id === pokemon.id;
+              return (
+                <button
+                  key={pokemon.id}
+                  type="button"
+                  onClick={() => handleSelectPokemon(pokemon.id)}
+                  title={pokemon.name}
+                  className={`flex flex-col items-center rounded-lg border-2 p-1.5 transition hover:scale-105 ${
+                    isPreviewed
+                      ? "border-[#30A7D7] bg-sky-50 shadow-sm ring-1 ring-[#30A7D7]/50"
+                      : isChosen
+                      ? "border-[#E3350D] bg-white shadow-sm ring-1 ring-[#FFCB05]"
+                      : "border-transparent bg-white/70 hover:border-[#30A7D7] hover:bg-white"
+                  }`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={pokemon.spriteUrl ?? getPokemonSpriteUrl(pokemon.id)}
+                    alt={pokemon.name}
+                    className="h-10 w-10 object-contain"
+                    loading="lazy"
+                  />
+                  <span className="w-full truncate text-center text-[10px] font-semibold text-[#313131]">
+                    {pokemon.name}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {visibleCount < filteredOptions.length && (
+            <button
+              type="button"
+              onClick={() => setVisibleCount((current) => current + 120)}
+              className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:border-[#30A7D7]"
+            >
+              Load 120 more
             </button>
-          );
-        })}
+          )}
+        </div>
       </div>
-      {visibleCount < filteredOptions.length && (
-        <button
-          type="button"
-          onClick={() => setVisibleCount((current) => current + 120)}
-          className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:border-[#30A7D7]"
-        >
-          Load 120 more
-        </button>
-      )}
     </div>
   );
 }

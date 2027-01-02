@@ -108,7 +108,20 @@ export function ChessBoard({
 
   return (
     <div className="mx-auto w-full max-w-[44rem] select-none">
-      <div className="relative grid aspect-square w-full grid-cols-8 grid-rows-8 overflow-hidden rounded-2xl border-[5px] border-red-600 bg-white shadow-[0_0_36px_rgba(37,99,235,0.28),0_20px_50px_rgba(0,0,0,0.5)] ring-4 ring-blue-600/80">
+      <div className="relative rounded-[2.25rem] border-2 border-slate-200/90 bg-gradient-to-b from-slate-100 via-slate-300 to-slate-100 p-2 shadow-[0_0_0_6px_rgba(37,99,235,0.42),0_0_0_10px_rgba(220,38,38,0.72),0_24px_60px_rgba(0,0,0,0.72)] sm:p-3">
+        <div className="pointer-events-none absolute inset-x-[12%] top-0 h-1 rounded-b-full bg-gradient-to-r from-red-500 via-white to-blue-500 shadow-[0_0_12px_rgba(255,255,255,0.9)]" />
+        <div className="pointer-events-none absolute inset-x-[12%] bottom-0 h-1 rounded-t-full bg-gradient-to-r from-blue-500 via-white to-red-500" />
+        <div className="pointer-events-none absolute -left-1 top-1/2 hidden -translate-x-full -translate-y-1/2 flex-col gap-1 sm:flex">
+          {Array.from({ length: 5 }).map((_, index) => (
+            <span key={index} className="h-2 w-2 rounded-full bg-amber-300 shadow-[0_0_8px_rgba(252,211,77,0.9)]" />
+          ))}
+        </div>
+        <div className="pointer-events-none absolute -right-1 top-1/2 hidden translate-x-full -translate-y-1/2 flex-col gap-1 sm:flex">
+          {Array.from({ length: 5 }).map((_, index) => (
+            <span key={index} className="h-2 w-2 rounded-full bg-amber-300 shadow-[0_0_8px_rgba(252,211,77,0.9)]" />
+          ))}
+        </div>
+      <div className="relative grid aspect-square w-full grid-cols-8 grid-rows-8 overflow-hidden rounded-[1.25rem] border-2 border-slate-950 bg-white shadow-[inset_0_0_28px_rgba(15,23,42,0.25),0_12px_30px_rgba(15,23,42,0.48)]">
         {/* Subtle Poké Ball arena center watermark */}
         <svg
           viewBox="0 0 100 100"
@@ -131,7 +144,9 @@ export function ChessBoard({
               lastMove?.from === square || lastMove?.to === square;
             const isChecked = checkedKingSquare === square;
 
-            let bgClass = isLight ? "bg-white" : "bg-blue-600/85";
+            let bgClass = isLight
+              ? "bg-[linear-gradient(135deg,#f8fafc,#dbeafe)]"
+              : "bg-[linear-gradient(135deg,#2563eb,#1e40af)]";
             if (isLastMove) {
               bgClass = isLight ? "bg-red-100" : "bg-red-500/80";
             }
@@ -276,6 +291,7 @@ export function ChessBoard({
             </div>
           </div>
         )}
+      </div>
       </div>
     </div>
   );

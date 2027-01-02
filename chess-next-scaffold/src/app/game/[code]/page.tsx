@@ -467,26 +467,38 @@ function GameRoomContent() {
     (oppColor === "w" ? "Trainer White" : "Trainer Black");
 
   return (
-    <main className="relative min-h-screen w-full overflow-x-hidden bg-gradient-to-b from-blue-950 via-blue-900 to-slate-950 px-4 py-6 text-slate-100 sm:px-6 sm:py-8">
-      {/* Classic Pokémon Red, White & Blue spotlights */}
+    <main className="relative min-h-screen w-full overflow-x-hidden bg-[radial-gradient(circle_at_50%_0%,rgba(59,130,246,0.38),transparent_28%),linear-gradient(145deg,#071b3d_0%,#172554_42%,#020617_100%)] px-4 py-6 text-slate-100 sm:px-6 sm:py-8">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-24 left-1/4 h-[26rem] w-80 -rotate-12 rounded-full bg-red-600/25 blur-3xl"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[38%] opacity-30"
+        style={{
+          backgroundImage:
+            "linear-gradient(90deg,rgba(255,255,255,.06)_1px,transparent_1px),linear-gradient(rgba(255,255,255,.06)_1px,transparent_1px)",
+          backgroundSize: "3rem 3rem",
+        }}
+      />
+      {/* Stadium spotlights */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-32 left-[12%] h-[32rem] w-72 -rotate-12 rounded-full bg-red-500/25 blur-3xl"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-24 right-1/4 h-[26rem] w-80 rotate-12 rounded-full bg-white/15 blur-3xl"
+        className="pointer-events-none absolute -top-32 right-[12%] h-[32rem] w-72 rotate-12 rounded-full bg-blue-300/20 blur-3xl"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 h-[34rem] w-[34rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-500/20 blur-3xl"
+        className="pointer-events-none absolute left-1/2 top-[35%] h-[42rem] w-[42rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/5 bg-blue-500/10 blur-2xl"
       />
       <div className="relative mx-auto flex w-full max-w-4xl flex-col gap-4">
-        {/* Gym Header Badge (Red / White / Blue) */}
+        {/* Stadium scoreboard header */}
         <div className="flex items-center justify-center">
-          <div className="inline-flex items-center gap-2 rounded-full border-2 border-white/90 bg-red-600 px-4 py-1 text-[11px] font-extrabold uppercase tracking-[0.22em] text-white shadow-[0_4px_20px_rgba(220,38,38,0.45)]">
-            <span className="inline-block h-2.5 w-2.5 rounded-full bg-white ring-2 ring-blue-700" />
-            Pokémon Gym Battle Arena
+          <div className="inline-flex items-center gap-3 rounded-xl border-2 border-slate-200/90 bg-gradient-to-r from-red-600 via-slate-950 to-blue-700 px-5 py-2 text-[11px] font-extrabold uppercase tracking-[0.22em] text-white shadow-[0_8px_30px_rgba(0,0,0,0.55)]">
+            <span className="h-2.5 w-2.5 rounded-full bg-amber-300 shadow-[0_0_10px_rgba(252,211,77,0.95)]" />
+            Pokémon Gym Stadium
+            <span className="rounded bg-white px-1.5 py-0.5 text-[9px] tracking-widest text-slate-950">
+              Live
+            </span>
           </div>
         </div>
         {/* Top bar */}
@@ -696,13 +708,27 @@ function GameRoomContent() {
         )}
 
         {/* Gym Battle Court: Opponent HUD + Board + Player HUD */}
-        <div className="flex flex-col gap-3 rounded-3xl border-2 border-white/80 bg-blue-950/80 p-3 shadow-[0_24px_60px_rgba(0,0,0,0.6)] backdrop-blur sm:p-5">
+        <div className="relative flex flex-col gap-3 rounded-[2rem] border-2 border-slate-200/90 bg-[linear-gradient(145deg,rgba(30,64,175,0.92),rgba(15,23,42,0.96)_55%,rgba(30,64,175,0.92))] p-3 shadow-[0_0_0_5px_rgba(220,38,38,0.42),0_24px_70px_rgba(0,0,0,0.72)] backdrop-blur sm:p-5">
+          <div className="pointer-events-none absolute inset-x-16 top-0 h-1 rounded-b-full bg-gradient-to-r from-red-500 via-amber-300 to-blue-500 shadow-[0_0_16px_rgba(252,211,77,0.7)]" />
+          <div className="pointer-events-none absolute left-3 top-1/2 hidden -translate-y-1/2 flex-col gap-2 md:flex">
+            {Array.from({ length: 6 }).map((_, index) => (
+              <span key={index} className="h-1.5 w-1.5 rounded-full bg-white/70 shadow-[0_0_7px_rgba(255,255,255,0.8)]" />
+            ))}
+          </div>
+          <div className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 flex-col gap-2 md:flex">
+            {Array.from({ length: 6 }).map((_, index) => (
+              <span key={index} className="h-1.5 w-1.5 rounded-full bg-white/70 shadow-[0_0_7px_rgba(255,255,255,0.8)]" />
+            ))}
+          </div>
+          <div className="absolute left-1/2 top-2 z-10 -translate-x-1/2 rounded-b-lg border border-t-0 border-slate-300/70 bg-slate-950/90 px-3 py-1 text-[9px] font-black uppercase tracking-[0.28em] text-amber-300 shadow-lg">
+            Main Court
+          </div>
           {/* Opponent Trainer Battle Card */}
           <div
-            className={`flex items-center justify-between gap-3 rounded-2xl border px-3.5 py-2 transition ${
+            className={`mt-5 flex items-center justify-between gap-3 rounded-2xl border-2 px-3.5 py-2 transition ${
               isOppTurn
-                ? "border-amber-400 bg-amber-500/15 shadow-[0_0_20px_rgba(251,191,36,0.2)]"
-                : "border-slate-800 bg-slate-900/80"
+                ? "border-amber-300 bg-[linear-gradient(90deg,rgba(251,191,36,0.24),rgba(15,23,42,0.94))] shadow-[0_0_24px_rgba(251,191,36,0.28)]"
+                : "border-red-400/50 bg-[linear-gradient(90deg,rgba(220,38,38,0.18),rgba(15,23,42,0.94))]"
             }`}
           >
             <div className="flex items-center gap-2.5">
@@ -746,10 +772,10 @@ function GameRoomContent() {
 
           {/* Player Trainer Battle Card */}
           <div
-            className={`flex items-center justify-between gap-3 rounded-2xl border px-3.5 py-2 transition ${
+            className={`flex items-center justify-between gap-3 rounded-2xl border-2 px-3.5 py-2 transition ${
               isMyTurn
-                ? "border-emerald-400 bg-emerald-500/15 shadow-[0_0_20px_rgba(16,185,129,0.25)]"
-                : "border-slate-800 bg-slate-900/80"
+                ? "border-emerald-300 bg-[linear-gradient(90deg,rgba(16,185,129,0.22),rgba(15,23,42,0.94))] shadow-[0_0_24px_rgba(16,185,129,0.28)]"
+                : "border-blue-400/50 bg-[linear-gradient(90deg,rgba(59,130,246,0.18),rgba(15,23,42,0.94))]"
             }`}
           >
             <div className="flex items-center gap-2.5">
