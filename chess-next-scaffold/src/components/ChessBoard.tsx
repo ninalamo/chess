@@ -112,7 +112,7 @@ export function ChessBoard({
   };
 
   return (
-    <div className="mx-auto w-full max-w-[44rem] select-none">
+    <div className="mx-auto w-full max-w-[min(72vh,72rem)] select-none">
       <div className="relative rounded-[2.25rem] border-2 border-slate-200/90 bg-gradient-to-b from-slate-100 via-slate-300 to-slate-100 p-2 shadow-[0_0_0_6px_rgba(37,99,235,0.42),0_0_0_10px_rgba(220,38,38,0.72),0_24px_60px_rgba(0,0,0,0.72)] sm:p-3">
         <div className="pointer-events-none absolute inset-x-[12%] top-0 h-1 rounded-b-full bg-gradient-to-r from-red-500 via-white to-blue-500 shadow-[0_0_12px_rgba(255,255,255,0.9)]" />
         <div className="pointer-events-none absolute inset-x-[12%] bottom-0 h-1 rounded-t-full bg-gradient-to-r from-blue-500 via-white to-red-500" />

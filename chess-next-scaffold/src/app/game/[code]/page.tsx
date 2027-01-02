@@ -546,7 +546,7 @@ function GameRoomContent() {
         aria-hidden="true"
         className="pointer-events-none absolute left-1/2 top-[35%] h-[42rem] w-[42rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/5 bg-blue-500/10 blur-2xl"
       />
-      <div className="relative mx-auto flex w-full max-w-4xl flex-col gap-4">
+      <div className="relative mx-auto flex w-full max-w-[120rem] flex-col gap-4">
         {/* Stadium scoreboard header */}
         <div className="flex items-center justify-center">
           <div className="inline-flex items-center gap-3 rounded-xl border-2 border-slate-200/90 bg-gradient-to-r from-red-600 via-slate-950 to-blue-700 px-5 py-2 text-[11px] font-extrabold uppercase tracking-[0.22em] text-white shadow-[0_8px_30px_rgba(0,0,0,0.55)]">
