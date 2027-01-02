@@ -7,7 +7,7 @@ export interface PokemonOption {
   spriteUrl?: string;
 }
 
-const CATALOG_CACHE_KEY = "pokemon_chess_catalog_v1";
+const CATALOG_CACHE_KEY = "pokemon_chess_catalog_v2";
 
 interface CatalogRow {
   id: number;
@@ -21,7 +21,11 @@ export async function loadPokemonCatalog(): Promise<PokemonOption[]> {
       const cached = window.localStorage.getItem(CATALOG_CACHE_KEY);
       if (cached) {
         const parsed = JSON.parse(cached) as PokemonOption[];
-        if (Array.isArray(parsed) && parsed.length > 0) {
+        if (
+          Array.isArray(parsed) &&
+          parsed.length >= 151 &&
+          parsed.every((pokemon) => pokemon.id >= 1 && pokemon.id <= 151)
+        ) {
           return parsed;
         }
       }
@@ -37,7 +41,7 @@ export async function loadPokemonCatalog(): Promise<PokemonOption[]> {
       .select("id, name, sprite_path")
       .order("display_order", { ascending: true });
 
-    if (!error && Array.isArray(data) && data.length > 0) {
+    if (!error && Array.isArray(data) && data.length >= 151) {
       const mapped: PokemonOption[] = (data as CatalogRow[]).map((row) => {
         let spriteUrl = getPokemonSpriteUrl(row.id);
         if (row.sprite_path) {
@@ -89,38 +93,41 @@ export const PIECE_META: Record<
   k: { name: "King", shortLabel: "K", hint: "Unique royal piece" },
 };
 
-export const POKEMON_OPTIONS: PokemonOption[] = [
-  { id: 25, name: "Pikachu" },
-  { id: 133, name: "Eevee" },
-  { id: 1, name: "Bulbasaur" },
-  { id: 4, name: "Charmander" },
-  { id: 7, name: "Squirtle" },
-  { id: 39, name: "Jigglypuff" },
-  { id: 52, name: "Meowth" },
-  { id: 54, name: "Psyduck" },
-  { id: 6, name: "Charizard" },
-  { id: 9, name: "Blastoise" },
-  { id: 3, name: "Venusaur" },
-  { id: 94, name: "Gengar" },
-  { id: 65, name: "Alakazam" },
-  { id: 68, name: "Machamp" },
-  { id: 95, name: "Onix" },
-  { id: 143, name: "Snorlax" },
-  { id: 131, name: "Lapras" },
-  { id: 130, name: "Gyarados" },
-  { id: 149, name: "Dragonite" },
-  { id: 150, name: "Mewtwo" },
-  { id: 151, name: "Mew" },
-  { id: 78, name: "Rapidash" },
-  { id: 59, name: "Arcanine" },
-  { id: 123, name: "Scyther" },
-  { id: 197, name: "Umbreon" },
-  { id: 196, name: "Espeon" },
-  { id: 282, name: "Gardevoir" },
-  { id: 448, name: "Lucario" },
-  { id: 445, name: "Garchomp" },
-  { id: 249, name: "Lugia" },
-];
+const KANTO_POKEMON_NAMES = [
+  "Bulbasaur", "Ivysaur", "Venusaur", "Charmander", "Charmeleon", "Charizard",
+  "Squirtle", "Wartortle", "Blastoise", "Caterpie", "Metapod", "Butterfree",
+  "Weedle", "Kakuna", "Beedrill", "Pidgey", "Pidgeotto", "Pidgeot",
+  "Rattata", "Raticate", "Spearow", "Fearow", "Ekans", "Arbok",
+  "Pikachu", "Raichu", "Sandshrew", "Sandslash", "Nidoran\u2640", "Nidorina",
+  "Nidoqueen", "Nidoran\u2642", "Nidorino", "Nidoking", "Clefairy", "Clefable",
+  "Vulpix", "Ninetales", "Jigglypuff", "Wigglytuff", "Zubat", "Golbat",
+  "Oddish", "Gloom", "Vileplume", "Paras", "Parasect", "Venonat",
+  "Venomoth", "Diglett", "Dugtrio", "Meowth", "Persian", "Psyduck",
+  "Golduck", "Mankey", "Primeape", "Growlithe", "Arcanine", "Poliwag",
+  "Poliwhirl", "Poliwrath", "Abra", "Kadabra", "Alakazam", "Machop",
+  "Machoke", "Machamp", "Bellsprout", "Weepinbell", "Victreebel", "Tentacool",
+  "Tentacruel", "Geodude", "Graveler", "Golem", "Ponyta", "Rapidash",
+  "Slowpoke", "Slowbro", "Magnemite", "Magneton", "Farfetch'd", "Doduo",
+  "Dodrio", "Seel", "Dewgong", "Grimer", "Muk", "Shellder",
+  "Cloyster", "Gastly", "Haunter", "Gengar", "Onix", "Drowzee",
+  "Hypno", "Krabby", "Kingler", "Voltorb", "Electrode", "Exeggcute",
+  "Exeggutor", "Cubone", "Marowak", "Hitmonlee", "Hitmonchan", "Lickitung",
+  "Koffing", "Weezing", "Rhyhorn", "Rhydon", "Chansey", "Tangela",
+  "Kangaskhan", "Horsea", "Seadra", "Goldeen", "Seaking", "Staryu",
+  "Starmie", "Mr. Mime", "Scyther", "Jynx", "Electabuzz", "Magmar",
+  "Pinsir", "Tauros", "Magikarp", "Gyarados", "Lapras", "Ditto",
+  "Eevee", "Vaporeon", "Jolteon", "Flareon", "Porygon", "Omanyte",
+  "Omastar", "Kabuto", "Kabutops", "Aerodactyl", "Snorlax", "Articuno",
+  "Zapdos", "Moltres", "Dratini", "Dragonair", "Dragonite", "Mewtwo",
+  "Mew",
+] as const;
+
+export const POKEMON_OPTIONS: PokemonOption[] = KANTO_POKEMON_NAMES.map(
+  (name, index) => ({
+    id: index + 1,
+    name,
+  })
+);
 
 export const DEFAULT_WHITE_CONFIG: PieceConfig = {
   p: 25, // Pikachu
