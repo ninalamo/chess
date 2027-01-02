@@ -40,6 +40,7 @@ function GameRoomContent() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [rivalJoinedNotice, setRivalJoinedNotice] = useState<string | null>(null);
   const [sfxEnabled, setSfxEnabled] = useState(true);
   const [musicEnabled, setMusicEnabled] = useState(false);
   const [timerEnabled, setTimerEnabled] = useState(true);
@@ -55,6 +56,7 @@ function GameRoomContent() {
   const autoMovedForFenRef = useRef<string | null>(null);
   const moveInFlightRef = useRef(false);
   const startInFlightRef = useRef(false);
+  const bothPlayersJoinedRef = useRef(false);
   const channelRef = useRef<ReturnType<
     ReturnType<typeof getSupabaseClient>["channel"]
   > | null>(null);
@@ -103,6 +105,9 @@ function GameRoomContent() {
       } else if (!data) {
         setError(`Room "${roomCode}" not found.`);
       } else {
+        bothPlayersJoinedRef.current = Boolean(
+          data.white_player_id && data.black_player_id
+        );
         setGame(data as GameRecord);
       }
       setIsLoading(false);
@@ -128,6 +133,15 @@ function GameRoomContent() {
         },
         (payload) => {
           const nextGame = payload.new as GameRecord;
+          const nextBothJoined = Boolean(
+            nextGame.white_player_id && nextGame.black_player_id
+          );
+          if (nextBothJoined && !bothPlayersJoinedRef.current) {
+            setRivalJoinedNotice(
+              "A rival Trainer joined the arena. The battle is ready!"
+            );
+          }
+          bothPlayersJoinedRef.current = nextBothJoined;
           setGame(nextGame);
           const capture = nextGame.last_move;
           if (
@@ -464,6 +478,14 @@ function GameRoomContent() {
     return () => window.clearTimeout(timeout);
   }, [autoMoveNotice]);
 
+  useEffect(() => {
+    if (!rivalJoinedNotice) return;
+    const timeout = window.setTimeout(() => {
+      setRivalJoinedNotice(null);
+    }, 8000);
+    return () => window.clearTimeout(timeout);
+  }, [rivalJoinedNotice]);
+
   if (isLoading) {
     return (
       <main className="mx-auto flex min-h-screen max-w-2xl items-center justify-center p-6">
@@ -707,6 +729,17 @@ function GameRoomContent() {
             className="rounded-xl border border-amber-400/60 bg-amber-950/70 px-4 py-2.5 text-center text-xs font-semibold text-amber-200"
           >
             Your opponent left the arena — waiting for them to rejoin…
+          </div>
+        )}
+
+        {rivalJoinedNotice && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="rounded-xl border border-emerald-400/60 bg-emerald-950/80 px-4 py-3 text-center text-sm font-bold text-emerald-100 shadow-lg"
+          >
+            <span aria-hidden="true" className="mr-2">🎉</span>
+            {rivalJoinedNotice}
           </div>
         )}
 
