@@ -470,6 +470,13 @@ function GameRoomContent() {
   };
 
   useEffect(() => {
+    if (cameraEnabled && localVideoRef.current && localVoiceStreamRef.current) {
+      localVideoRef.current.srcObject = localVoiceStreamRef.current;
+      void localVideoRef.current.play().catch(() => undefined);
+    }
+  }, [cameraEnabled, chatOpen]);
+
+  useEffect(() => {
     return () => {
       localVoiceStreamRef.current?.getTracks().forEach((track) => track.stop());
       peerConnectionRef.current?.close();
@@ -869,24 +876,114 @@ function GameRoomContent() {
           {chatOpen && (
             <section
               aria-label="Player chat"
-              className="fixed bottom-[4.25rem] right-3 z-50 flex h-[21rem] w-[calc(100vw-1.5rem)] max-w-[22rem] flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-950 text-slate-100 shadow-2xl"
+              className="fixed bottom-[4.25rem] right-3 z-50 flex h-[29rem] w-[calc(100vw-1.5rem)] max-w-[24rem] flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-950 text-slate-100 shadow-2xl"
             >
-              <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
+              <div className="flex items-center justify-between border-b border-slate-800 px-3 py-2.5">
                 <div>
-                  <h2 className="text-sm font-bold">Trainer Chat</h2>
+                  <h2 className="text-sm font-bold">{oppDisplayName}</h2>
                   <p className="text-[11px] text-slate-400">
-                    {bothPlayersJoined ? `Private with ${oppDisplayName}` : "Waiting for a rival"}
+                    {voiceEnabled
+                      ? voiceStatus
+                      : bothPlayersJoined
+                      ? "Private Trainer Chat"
+                      : "Waiting for a rival"}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={toggleChat}
-                  className="rounded-lg px-2 py-1 text-lg text-slate-400 transition hover:bg-slate-800 hover:text-white"
-                  aria-label="Close chat"
-                >
-                  ×
-                </button>
+                <div className="flex items-center gap-1">
+                  {voiceEnabled ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={toggleVoiceMute}
+                        title={voiceMuted ? "Unmute microphone" : "Mute microphone"}
+                        className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-800 text-slate-200 transition hover:bg-slate-700"
+                        aria-label={voiceMuted ? "Unmute microphone" : "Mute microphone"}
+                      >
+                        {voiceMuted ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                      </button>
+                      {cameraEnabled ? (
+                        <button
+                          type="button"
+                          onClick={toggleCamera}
+                          title={cameraMuted ? "Turn camera on" : "Turn camera off"}
+                          className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-800 text-sky-200 transition hover:bg-slate-700"
+                          aria-label={cameraMuted ? "Turn camera on" : "Turn camera off"}
+                        >
+                          {cameraMuted ? <VideoOff className="h-4 w-4" /> : <Video className="h-4 w-4" />}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => void enableVoiceChat(true)}
+                          title="Start camera chat"
+                          className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-800 text-sky-200 transition hover:bg-slate-700"
+                          aria-label="Start camera chat"
+                        >
+                          <Video className="h-4 w-4" />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={disableVoiceChat}
+                        title="Leave voice chat"
+                        className="flex h-8 w-8 items-center justify-center rounded-full bg-red-500/20 text-red-200 transition hover:bg-red-500/30"
+                        aria-label="Leave voice chat"
+                      >
+                        <MicOff className="h-4 w-4" />
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => void enableVoiceChat(false)}
+                        disabled={!bothPlayersJoined}
+                        title="Start voice chat"
+                        className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-800 text-sky-200 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
+                        aria-label="Start voice chat"
+                      >
+                        <Mic className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void enableVoiceChat(true)}
+                        disabled={!bothPlayersJoined}
+                        title="Start camera chat"
+                        className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-800 text-violet-200 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
+                        aria-label="Start camera chat"
+                      >
+                        <Video className="h-4 w-4" />
+                      </button>
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    onClick={toggleChat}
+                    className="ml-1 rounded-lg px-1.5 py-1 text-lg text-slate-400 transition hover:bg-slate-800 hover:text-white"
+                    aria-label="Close chat"
+                  >
+                    ×
+                  </button>
+                </div>
               </div>
+
+              {cameraEnabled && (
+                <div className="grid grid-cols-2 gap-1.5 border-b border-slate-800 bg-slate-900 p-2">
+                  <video
+                    ref={localVideoRef}
+                    autoPlay
+                    muted
+                    playsInline
+                    className="h-[7.5rem] w-full rounded-lg bg-slate-950 object-cover"
+                  />
+                  <video
+                    ref={remoteVideoRef}
+                    autoPlay
+                    playsInline
+                    className="h-[7.5rem] w-full rounded-lg bg-slate-950 object-cover"
+                  />
+                </div>
+              )}
 
               <div className="flex-1 space-y-2 overflow-y-auto px-3 py-3">
                 {chatMessages.length === 0 ? (
@@ -959,23 +1056,6 @@ function GameRoomContent() {
             )}
           </button>
         </>
-      )}
-      {cameraEnabled && (
-        <div className="pointer-events-none fixed bottom-3 right-3 z-50 hidden items-end gap-2 md:flex">
-          <video
-            ref={localVideoRef}
-            autoPlay
-            muted
-            playsInline
-            className="h-28 w-40 rounded-xl border-2 border-slate-800 bg-slate-950 object-cover shadow-2xl"
-          />
-          <video
-            ref={remoteVideoRef}
-            autoPlay
-            playsInline
-            className="h-28 w-40 rounded-xl border-2 border-emerald-400 bg-slate-950 object-cover shadow-2xl"
-          />
-        </div>
       )}
       <div className="relative mx-auto flex w-full max-w-none flex-col gap-2 sm:gap-3">
         {/* Compact floating match controls */}
