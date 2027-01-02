@@ -220,7 +220,7 @@ export default function HomePage() {
         <div className="flex-1 bg-[#1B53BA]" />
       </div>
 
-      <div className="relative mx-auto flex w-full max-w-[120rem] flex-col gap-6 px-4 py-8 sm:px-6 sm:py-12">
+      <div className="relative mx-auto flex w-full max-w-none flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8 sm:py-12">
         <header className="flex flex-col items-center rounded-2xl border-b-4 border-[#1B53BA] bg-white px-6 py-7 text-center shadow-md">
           {/* Classic Poké Ball emblem */}
           <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-full border-2 border-[#232323] bg-white shadow-sm">
@@ -294,7 +294,7 @@ export default function HomePage() {
         )}
 
         {/* Trainer Name / Alias */}
-        <section className="mx-auto flex w-full max-w-md flex-col gap-1.5 rounded-2xl border-t-4 border-[#30A7D7] bg-white px-5 py-4 shadow-sm">
+        <section className="flex w-full flex-col gap-1.5 rounded-2xl border-t-4 border-[#30A7D7] bg-white px-5 py-4 shadow-sm">
           <label
             htmlFor="trainer-alias"
             className="text-xs font-extrabold uppercase tracking-wider text-[#1B53BA]"
