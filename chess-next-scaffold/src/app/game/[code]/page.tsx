@@ -6,7 +6,6 @@ import { useParams } from "next/navigation";
 import { Chess, type Square } from "chess.js";
 import { ArrowLeft, Check, Clock, Copy, Music, Play, Volume2, VolumeX } from "lucide-react";
 import { ChessBoard } from "@/components/ChessBoard";
-import { PokemonPicker } from "@/components/PokemonPicker";
 import { getPokemonName, getPokemonSpriteUrl } from "@/lib/pokemon";
 import {
   playCaptureSound,
@@ -18,7 +17,7 @@ import {
   stopBackgroundMusic,
 } from "@/lib/sound";
 import { getOrCreatePlayerId, getPlayerAlias, getSupabaseClient } from "@/lib/supabase";
-import type { GameRecord, GameStatus, PieceConfig, PieceKey, PlayerColor } from "@/types/game";
+import type { GameRecord, GameStatus, PieceKey, PlayerColor } from "@/types/game";
 
 const TURN_SECONDS = 30;
 const GRACE_SECONDS = 10;
@@ -345,26 +344,6 @@ function GameRoomContent() {
       setError(updateError.message);
       // Roll back optimistic state on failure
       setGame(game);
-    }
-  };
-
-  const handleRosterChange = async (nextConfig: PieceConfig) => {
-    if (!game || !playerColor || game.status !== "waiting") return;
-    setError(null);
-
-    const field = playerColor === "w" ? "white_config" : "black_config";
-    const previous = game;
-    setGame({ ...game, [field]: nextConfig });
-
-    const supabase = getSupabaseClient();
-    const { error: updateError } = await supabase
-      .from("games")
-      .update({ [field]: nextConfig })
-      .eq("id", game.id);
-
-    if (updateError) {
-      setError(updateError.message);
-      setGame(previous);
     }
   };
 
@@ -709,7 +688,7 @@ function GameRoomContent() {
           </div>
         )}
 
-        {/* Pre-game waiting lobby with live roster editing */}
+        {/* Pre-game waiting lobby */}
         {game.status === "waiting" && playerColor && (
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-700/80 bg-slate-900/75 p-4 backdrop-blur">
@@ -740,17 +719,10 @@ function GameRoomContent() {
                 </button>
               ) : (
                 <span className="text-xs font-medium text-amber-300">
-                  Edit your squad below — waiting for Host to start
+                  Waiting for Host to start
                 </span>
               )}
             </div>
-
-            <PokemonPicker
-              value={playerColor === "w" ? game.white_config : game.black_config}
-              onChange={handleRosterChange}
-              accentColor={playerColor === "w" ? "white" : "black"}
-              title={`Edit Your ${playerColor === "w" ? "White" : "Black"} Squad`}
-            />
           </div>
         )}
 
