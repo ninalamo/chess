@@ -4,7 +4,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Chess, type Square } from "chess.js";
-import { ArrowLeft, Check, Clock, Copy, MessageCircle, Mic, MicOff, Music, Play, RotateCcw, Video, VideoOff, Volume2, VolumeX } from "lucide-react";
+import { ArrowLeft, Check, Clock, Copy, MessageCircle, Mic, MicOff, Music, Phone, Play, RotateCcw, Video, VideoOff, Volume2, VolumeX } from "lucide-react";
 import { ChessBoard } from "@/components/ChessBoard";
 import { getPokemonName, getPokemonSpriteUrl } from "@/lib/pokemon";
 import {
@@ -1069,17 +1069,6 @@ function GameRoomContent() {
                           <Video className="h-4 w-4" />
                         </button>
                       )}
-                      {bothPlayersJoined && (
-                        <button
-                          type="button"
-                          onClick={() => void handleResetGame()}
-                          title="Reset the board; the other Trainer wins this match"
-                          className="inline-flex items-center gap-1 rounded-lg border border-amber-400/50 bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25"
-                        >
-                          <RotateCcw className="h-3.5 w-3.5" />
-                          Reset Game
-                        </button>
-                      )}
                       <button
                         type="button"
                         onClick={disableVoiceChat}
@@ -1096,21 +1085,11 @@ function GameRoomContent() {
                         type="button"
                         onClick={() => void enableVoiceChat(false)}
                         disabled={!bothPlayersJoined}
-                        title="Start voice chat"
+                        title="Start call with voice"
                         className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-800 text-sky-200 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
-                        aria-label="Start voice chat"
+                        aria-label="Start call"
                       >
-                        <Mic className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void enableVoiceChat(true)}
-                        disabled={!bothPlayersJoined}
-                        title="Start camera chat"
-                        className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-800 text-violet-200 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
-                        aria-label="Start camera chat"
-                      >
-                        <Video className="h-4 w-4" />
+                        <Phone className="h-4 w-4" />
                       </button>
                     </>
                   )}
