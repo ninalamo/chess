@@ -19,24 +19,25 @@ const RANKS = ['8', '7', '6', '5', '4', '3', '2', '1'];
 
 /** Parses a FEN string into a map of square → piece (e.g., { e4: 'P' }). */
 function fenToPieceMap(fen: string): Record<string, string> {
-  const [fenBoard] = fen.split(' ');
+  const [fenBoard = ''] = fen.trim().split(/\s+/);
   const map: Record<string, string> = {};
   let rankIdx = 0;
   let fileIdx = 0;
 
   for (const ch of fenBoard) {
-    if (ch === '/') continue;
+    if (ch === '/') {
+      rankIdx++;
+      fileIdx = 0;
+      if (rankIdx >= 8) break;
+      continue;
+    }
     if (ch >= '1' && ch <= '8') {
       fileIdx += Number(ch);
       continue;
     }
-    const square = `${FILES[fileIdx]}${RANKS[rankIdx]}`;
-    map[square] = ch;
+    if (rankIdx >= 8 || fileIdx >= 8) continue;
+    map[`${FILES[fileIdx]}${RANKS[rankIdx]}`] = ch;
     fileIdx++;
-    if (fileIdx === 8) {
-      rankIdx++;
-      fileIdx = 0;
-    }
   }
 
   return map;
@@ -116,16 +117,16 @@ export function ChessBoard({
     if (selectedSquare === square) {
       setSelectedSquare(null);
       setLegalMoves(new Set());
+      announce(`${square} deselected`);
       return;
     }
 
     const clickedPiece = pieceMap[square];
 
-    // If we have a selected piece and click a legal target, emit move attempt
+    // If we have a selected piece and click a legal target, attempt the move
+    // (promotion targets open the picker instead of emitting immediately)
     if (selectedSquare && legalMoves.has(square)) {
-      // Move attempted — clear selection
-      setSelectedSquare(null);
-      setLegalMoves(new Set());
+      handleMoveAttempt(selectedSquare, square);
       return;
     }
 
@@ -136,12 +137,22 @@ export function ChessBoard({
       setSelectedSquare(square);
       const moves = getLegalMovesFromSquare(square);
       setLegalMoves(new Set(moves.map((m: { to: string }) => m.to)));
+      // Announce the selected square
+      const role = getPieceRole(clickedPiece);
+      const color = isWhite ? 'White' : 'Black';
+      announce(`${square}: ${color} ${role}`);
       return;
     }
 
     // Clicking empty square or opponent piece without a selection — clear
     setSelectedSquare(null);
     setLegalMoves(new Set());
+
+    // If no prior selection, also allow selecting the empty square for keyboard navigation
+    // This is necessary for interactive boards where you may click to start a drag from any square
+    if (!selectedSquare) {
+      setSelectedSquare(square);
+    }
   }
 
   /** Emits an optimistic move attempt from one square to another. */
