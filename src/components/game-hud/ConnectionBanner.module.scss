@@ -1,0 +1,61 @@
+.connection-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  background-color: var(--banner-bg);
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius);
+  font-size: 1rem;
+  color: var(--foreground);
+  flex-shrink: 0;
+
+  &--live {
+    background-color: var(--live-bg);
+    border-color: var(--live-border);
+    color: var(--live-fg);
+  }
+
+  &--reconnecting {
+    background-color: var(--reconnecting-bg);
+    border-color: var(--reconnecting-border);
+    color: var(--reconnecting-fg);
+  }
+
+  &--resyncing {
+    background-color: var(--resyncing-bg);
+    border-color: var(--resyncing-border);
+    color: var(--resyncing-fg);
+  }
+
+  &--unauthorized {
+    background-color: var(--unauthorized-bg);
+    border-color: var(--unauthorized-border);
+    color: var(--unauthorized-fg);
+  }
+
+  &__status {
+    flex: 1;
+    font-weight: 500;
+  }
+
+  &__retry-button {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.875rem;
+    border: 1px solid var(--button-border);
+    border-radius: var(--border-radius);
+    background-color: var(--button-bg);
+    color: var(--button-fg);
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+
+    &:hover {
+      background-color: var(--hover-bg);
+    }
+
+    &:focus-visible {
+      outline: 2px solid focus-visible;
+      outline-offset: 2px;
+    }
+  }
+}

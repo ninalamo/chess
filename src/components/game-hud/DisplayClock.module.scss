@@ -1,0 +1,21 @@
+.game-clock {
+  display: inline-flex;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+  font-size: 1.5rem;
+  min-width: 4rem;
+  padding: 0 0.5rem;
+  border-radius: var(--border-radius);
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+  color: var(--foreground);
+
+  &--low-time {
+    border: 2px solid var(--low-time-urgent);
+    background-color: var(--low-time-bg);
+    color: var(--low-time-fg);
+  }
+
+  &--tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
