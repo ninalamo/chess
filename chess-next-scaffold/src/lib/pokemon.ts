@@ -1,8 +1,78 @@
 import type { PieceConfig, PieceKey } from "@/types/game";
+import { getSupabaseClient } from "@/lib/supabase";
 
 export interface PokemonOption {
   id: number;
   name: string;
+  spriteUrl?: string;
+}
+
+const CATALOG_CACHE_KEY = "pokemon_chess_catalog_v1";
+
+interface CatalogRow {
+  id: number;
+  name: string;
+  sprite_path: string | null;
+}
+
+export async function loadPokemonCatalog(): Promise<PokemonOption[]> {
+  if (typeof window !== "undefined") {
+    try {
+      const cached = window.localStorage.getItem(CATALOG_CACHE_KEY);
+      if (cached) {
+        const parsed = JSON.parse(cached) as PokemonOption[];
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed;
+        }
+      }
+    } catch {
+      // Ignore corrupt cache and re-fetch
+    }
+  }
+
+  try {
+    const supabase = getSupabaseClient();
+    const { data, error } = await supabase
+      .from("pokemon_catalog")
+      .select("id, name, sprite_path")
+      .order("display_order", { ascending: true });
+
+    if (!error && Array.isArray(data) && data.length > 0) {
+      const mapped: PokemonOption[] = (data as CatalogRow[]).map((row) => {
+        let spriteUrl = getPokemonSpriteUrl(row.id);
+        if (row.sprite_path) {
+          if (row.sprite_path.startsWith("http")) {
+            spriteUrl = row.sprite_path;
+          } else {
+            const { data: pub } = supabase.storage
+              .from("pokemon")
+              .getPublicUrl(row.sprite_path);
+            if (pub?.publicUrl) {
+              spriteUrl = pub.publicUrl;
+            }
+          }
+        }
+        return {
+          id: row.id,
+          name: row.name,
+          spriteUrl,
+        };
+      });
+
+      if (typeof window !== "undefined") {
+        try {
+          window.localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify(mapped));
+        } catch {
+          // Ignore quota errors
+        }
+      }
+      return mapped;
+    }
+  } catch {
+    // Fall back to curated PokéAPI options below
+  }
+
+  return POKEMON_OPTIONS;
 }
 
 export const PIECE_ORDER: PieceKey[] = ["p", "r", "n", "b", "q", "k"];
