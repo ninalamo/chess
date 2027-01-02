@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { createBrowserClient } from "@supabase/ssr";
 
 /**
@@ -15,34 +15,34 @@ import { createBrowserClient } from "@supabase/ssr";
  *     query param if it is a valid relative same‑origin path).
  */
 export default function LoginPage() {
-  const [user, setUser] = useState<any>(null);
+  const [signedIn, setSignedIn] = useState(false);
   const [loading, setLoading] = useState(true);
-
-  // Create Supabase browser client – this uses the public key only,
-  // never SUPABASE_SECRET_KEY.
-  const supabase = createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    // Fetch the current session
-    supabase.auth.getSession().then((res: any) => {
-      const data = res.data;
-      const error = res.error;
-      if (error || !data.session) {
-        // Not signed in – keep loading state until the check completes
-        setLoading(false);
-        return;
-      }
-      setUser(data.session.user);
-      setLoading(false);
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const supabaseKey =
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-      // If the user is already signed in, redirect to home
-      // In a full app we'd use router.push('/'), but for this scaffold
-      // we just set a flag; the parent can handle navigation.
+    if (!supabaseUrl || !supabaseKey) {
+      setError(
+        "Supabase is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in the deployment environment."
+      );
+      setLoading(false);
+      return;
+    }
+
+    const supabase = createBrowserClient(supabaseUrl, supabaseKey);
+    void supabase.auth.getSession().then((result) => {
+      if (result.error) {
+        setError(result.error.message);
+      } else {
+        setSignedIn(Boolean(result.data.session));
+      }
+      setLoading(false);
     });
-  }, [supabase]);
+  }, []);
 
   if (loading) {
     return (
@@ -57,7 +57,7 @@ export default function LoginPage() {
   }
 
   // User is signed in – redirect home
-  if (user) {
+  if (signedIn) {
     // Placeholder redirect – in a real app use router.push('/')
     return (
       <section
@@ -68,6 +68,18 @@ export default function LoginPage() {
         <p className="text-muted-text">
           Redirecting to the lobby…
         </p>
+      </section>
+    );
+  }
+
+  if (error) {
+    return (
+      <section
+        className="max-w-[80rem] mx-auto py-12 px-4 sm:px-6"
+        aria-label="Sign in error"
+      >
+        <h2 className="text-2xl font-bold text-danger mb-4">Sign in unavailable</h2>
+        <p className="text-muted-text">{error}</p>
       </section>
     );
   }

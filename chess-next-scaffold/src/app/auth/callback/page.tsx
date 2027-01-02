@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { createBrowserClient } from "@supabase/ssr";
 
 /**
@@ -19,12 +20,7 @@ export default function AuthCallbackPage() {
   const [redirect, setRedirect] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-
-  // Create Supabase browser client
-  const supabase = createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
+  const router = useRouter();
 
   // Strict validator for the `next` query param
   const isValidRedirect = (url: string): boolean => {
@@ -45,29 +41,48 @@ export default function AuthCallbackPage() {
   };
 
   useEffect(() => {
-    // Exchange auth code for session
-    supabase.auth.getSession().then((res: any) => {
-      const data = res.data;
-      const err = res.error;
-      if (err) {
-        setError(err.message);
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const supabaseKey =
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+    if (!supabaseUrl || !supabaseKey) {
+      setError(
+        "Supabase is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in the deployment environment."
+      );
+      setLoading(false);
+      return;
+    }
+
+    const supabase = createBrowserClient(supabaseUrl, supabaseKey);
+    const searchParams = new URLSearchParams(window.location.search);
+    const code = searchParams.get("code");
+    const nextUrl = searchParams.get("next") ?? "/";
+
+    void (async () => {
+      const result = code
+        ? await supabase.auth.exchangeCodeForSession(code)
+        : await supabase.auth.getSession();
+
+      if (result.error) {
+        setError(result.error.message);
         setLoading(false);
         return;
       }
 
-      // Determine where to redirect
-      const nextUrl = new URLSearchParams(window.location.search).get("next") ?? "/";
-
-      if (isValidRedirect(nextUrl)) {
-        setRedirect(nextUrl);
-      } else {
-        // Fallback to root if the next param is unsafe
-        setRedirect("/");
-      }
-
+      setRedirect(isValidRedirect(nextUrl) ? nextUrl : "/");
       setLoading(false);
-    });
-  }, [supabase]);
+    })();
+  }, []);
+
+  useEffect(() => {
+    if (!loading && redirect && !error) {
+      const timeout = window.setTimeout(() => {
+        router.push(redirect);
+      }, 1000);
+      return () => window.clearTimeout(timeout);
+    }
+  }, [error, loading, redirect, router]);
 
   if (loading) {
     return (
@@ -95,14 +110,6 @@ export default function AuthCallbackPage() {
       </section>
     );
   }
-
-  // Redirect after a brief moment – in a real app we'd use router.push
-  setTimeout(() => {
-    // Navigate to the validated redirect URL or root
-    const target = redirect ?? "/";
-    // In a real app: router.push(target)
-    // For this scaffold we just surface the target for the parent to handle.
-  }, 1000);
 
   return (
     <section
