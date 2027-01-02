@@ -5,6 +5,7 @@ import {
   PIECE_META,
   PIECE_ORDER,
   POKEMON_OPTIONS,
+  POKEMON_PRESETS,
   getPokemonName,
   getPokemonSpriteUrl,
   loadPokemonCatalog,
@@ -57,10 +58,6 @@ export function PokemonPicker({
       [activePiece]: pokemonId,
     });
   };
-
-  useEffect(() => {
-    setVisibleCount(120);
-  }, [search, generation, type, category]);
 
   const typeOptions = useMemo(
     () =>
@@ -161,6 +158,52 @@ export function PokemonPicker({
         })}
       </div>
 
+      <div className="mb-4">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+            Preset rosters
+          </h3>
+          <span className="text-[10px] font-semibold text-slate-500">
+            Applies all six slots
+          </span>
+        </div>
+        <div className="grid max-h-44 grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
+          {POKEMON_PRESETS.map((preset) => (
+            <button
+              key={preset.id}
+              type="button"
+              onClick={() => onChange(preset.config)}
+              className="flex items-center gap-2 rounded-xl border-2 border-slate-200 bg-[#f7f7f7] p-2 text-left transition hover:-translate-y-0.5 hover:border-[#30A7D7] hover:bg-white"
+              title={preset.description}
+            >
+              <div className="grid shrink-0 grid-cols-3 gap-0.5">
+                {PIECE_ORDER.map((piece) => {
+                  const pokemonId = preset.config[piece];
+                  return (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      key={piece}
+                      src={getPokemonSpriteUrl(pokemonId)}
+                      alt=""
+                      className="h-7 w-7 object-contain"
+                      loading="lazy"
+                    />
+                  );
+                })}
+              </div>
+              <span className="min-w-0">
+                <span className="block truncate text-xs font-extrabold text-slate-800">
+                  {preset.name}
+                </span>
+                <span className="block truncate text-[10px] font-semibold text-slate-500">
+                  {preset.description}
+                </span>
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+
       {/* Active piece helper */}
       <div className="mb-2.5 flex items-baseline justify-between text-xs text-slate-600">
         <span>
@@ -176,13 +219,19 @@ export function PokemonPicker({
         <input
           type="search"
           value={search}
-          onChange={(event) => setSearch(event.target.value)}
+          onChange={(event) => {
+            setSearch(event.target.value);
+            setVisibleCount(120);
+          }}
           placeholder="Search name or National Dex #"
           className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#30A7D7]"
         />
         <select
           value={generation}
-          onChange={(event) => setGeneration(event.target.value)}
+          onChange={(event) => {
+            setGeneration(event.target.value);
+            setVisibleCount(120);
+          }}
           className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
           aria-label="Filter by generation"
         >
@@ -195,7 +244,10 @@ export function PokemonPicker({
         </select>
         <select
           value={type}
-          onChange={(event) => setType(event.target.value)}
+          onChange={(event) => {
+            setType(event.target.value);
+            setVisibleCount(120);
+          }}
           className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs capitalize text-slate-900"
           aria-label="Filter by type"
         >
@@ -208,7 +260,10 @@ export function PokemonPicker({
         </select>
         <select
           value={category}
-          onChange={(event) => setCategory(event.target.value)}
+          onChange={(event) => {
+            setCategory(event.target.value);
+            setVisibleCount(120);
+          }}
           className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
           aria-label="Filter by category"
         >

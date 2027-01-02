@@ -171,6 +171,88 @@ export const DEFAULT_BLACK_CONFIG: PieceConfig = {
   k: 448, // Lucario
 };
 
+export interface PokemonPreset {
+  id: string;
+  name: string;
+  description: string;
+  config: PieceConfig;
+}
+
+export const POKEMON_PRESETS: PokemonPreset[] = [
+  {
+    id: "electric",
+    name: "Electric Shock",
+    description: "Fast electric specialists",
+    config: { p: 25, r: 26, n: 135, b: 466, q: 181, k: 1008 },
+  },
+  {
+    id: "kanto-starters",
+    name: "Original Starters",
+    description: "The classic Kanto trio and champions",
+    config: { p: 1, r: 3, n: 4, b: 6, q: 7, k: 9 },
+  },
+  {
+    id: "fire",
+    name: "Blazing Red",
+    description: "Fire types built for an aggressive attack",
+    config: { p: 37, r: 38, n: 59, b: 136, q: 146, k: 257 },
+  },
+  {
+    id: "water",
+    name: "Ocean Current",
+    description: "Water types with strong defensive pieces",
+    config: { p: 7, r: 9, n: 130, b: 131, q: 134, k: 484 },
+  },
+  {
+    id: "dragon",
+    name: "Dragon Lords",
+    description: "A royal roster of pseudo-legendaries",
+    config: { p: 147, r: 149, n: 373, b: 445, q: 887, k: 998 },
+  },
+  {
+    id: "ghost",
+    name: "Midnight Haunt",
+    description: "Ghost and dark specialists",
+    config: { p: 92, r: 94, n: 353, b: 609, q: 778, k: 937 },
+  },
+  {
+    id: "psychic",
+    name: "Mind Over Matter",
+    description: "Psychic power for every piece role",
+    config: { p: 63, r: 65, n: 150, b: 196, q: 282, k: 385 },
+  },
+  {
+    id: "legendary-birds",
+    name: "Legendary Birds",
+    description: "Articuno, Zapdos and Moltres plus rarities",
+    config: { p: 144, r: 145, n: 146, b: 150, q: 249, k: 250 },
+  },
+  {
+    id: "eevee",
+    name: "Evolution Party",
+    description: "Eevee and every classic Eeveelution",
+    config: { p: 133, r: 134, n: 135, b: 136, q: 196, k: 197 },
+  },
+  {
+    id: "bug",
+    name: "Swarm Division",
+    description: "A bug-type roster with major evolutions",
+    config: { p: 10, r: 15, n: 123, b: 212, q: 469, k: 649 },
+  },
+  {
+    id: "fossil",
+    name: "Fossil Revival",
+    description: "Ancient Pokémon revived for the arena",
+    config: { p: 138, r: 142, n: 345, b: 348, q: 696, k: 697 },
+  },
+  {
+    id: "colorful",
+    name: "Pokémon Rainbow",
+    description: "A colorful mix across types and generations",
+    config: { p: 25, r: 448, n: 282, b: 658, q: 887, k: 1007 },
+  },
+];
+
 export function getPokemonSpriteUrl(id: number): string {
   return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
 }
