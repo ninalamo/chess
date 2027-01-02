@@ -6,7 +6,7 @@ covers: [AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-8, AC-9, AC-10, AC-11, AC-
 supports: []
 depends-on: [07-ui-lobby-and-routing]
 created: 2027-01-01
-updated: 2027-01-01
+updated: 2027-01-02
 version: 0.1.0
 ---
 
@@ -179,7 +179,7 @@ stateDiagram-v2
 
 ### T-07: Create CapturedPiecesTray component
 
-- **Status:** draft  
+- **Status:** done  
 - **Covers:** AC‑1, AC‑5, AC‑9, AC‑10, AC‑15  
 - **Files:** `src/components/game-hud/CapturedPiecesTray.module.scss` (new), `src/components/game-hud/CapturedPiecesTray.tsx` (new)  
 - **Change:**  
@@ -189,7 +189,7 @@ stateDiagram-v2
 
 ### T-08: Create GameControls component
 
-- **Status:** draft  
+- **Status:** done  
 - **Covers:** AC‑1, AC‑6, AC‑7, AC‑10, AC‑12  
 - **Files:** `src/components/game-hud/GameControls.module.scss` (new), `src/components/game-hud/GameControls.tsx` (new)  
 - **Change:**  
@@ -199,7 +199,7 @@ stateDiagram-v2
 
 ### T-09: Create DrawOfferBanner component
 
-- **Status:** draft  
+- **Status:** done  
 - **Covers:** AC‑1, AC‑6, AC‑7, AC‑10, AC‑12  
 - **Files:** `src/components/game-hud/DrawOfferBanner.module.scss` (new), `src/components/game-hud/DrawOfferBanner.tsx` (new)  
 - **Change:**  
@@ -209,7 +209,7 @@ stateDiagram-v2
 
 ### T-10: Create GameOverBanner component
 
-- **Status:** draft  
+- **Status:** done  
 - **Covers:** AC‑1, AC‑8, AC‑10, AC‑13, AC‑17  
 - **Files:** `src/components/game-hud/GameOverBanner.module.scss` (new), `src/components/game-hud/GameOverBanner.tsx` (new)  
 - **Change:**  
@@ -219,7 +219,7 @@ stateDiagram-v2
 
 ### T-11: Create ConnectionBanner component
 
-- **Status:** draft  
+- **Status:** done  
 - **Covers:** AC‑1, AC‑3, AC‑9, AC‑12, AC‑14  
 - **Files:** `src/components/game-hud/ConnectionBanner.module.scss` (new), `src/components/game-hud/ConnectionBanner.tsx` (new)  
 - **Change:**  
@@ -229,7 +229,7 @@ stateDiagram-v2
 
 ### T-12: Add unit & integration tests
 
-- **Status:** draft  
+- **Status:** done  
 - **Covers:** AC‑13, AC‑15, AC‑16  
 - **Files:** `src/components/game-hud/__tests__/` (new test suite)  
 - **Change:** Vitest + React Testing Library tests for all helpers and components per the test matrix in the spec:  

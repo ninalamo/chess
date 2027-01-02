@@ -1,0 +1,24 @@
+.captured-pieces-tray {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border-radius: var(--border-radius);
+  background-color: var(--tray-bg);
+  font-size: 1rem;
+
+  &__piece {
+    width: 2rem;
+    height: 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  &__material-badge {
+    margin-top: 0.5rem;
+    font-weight: 500;
+    color: var(--material-advantage);
+    text-align: center;
+  }
+}

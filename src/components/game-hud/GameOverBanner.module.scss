@@ -1,0 +1,50 @@
+.game-over-banner {
+  padding: 1.5rem;
+  border-radius: var(--border-radius);
+  background-color: var(--banner-bg);
+  border: 1px solid var(--border-color);
+  font-size: 1rem;
+  color: var(--foreground);
+
+  &__header {
+    font-size: 1.25rem;
+    font-weight: 500;
+    margin-bottom: 0.5rem;
+  }
+
+  &__reason {
+    margin-bottom: 1rem;
+  }
+
+  &__actions {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: flex-end;
+  }
+
+  &__button {
+    padding: 0.5rem 1rem;
+    font-size: 0.875rem;
+    border: 1px solid var(--button-border);
+    border-radius: var(--border-radius);
+    background-color: var(--button-bg);
+    color: var(--button-fg);
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+
+    &:hover {
+      background-color: var(--hover-bg);
+    }
+
+    &:focus-visible {
+      outline: 2px solid focus-visible;
+      outline-offset: 2px;
+    }
+  }
+
+  /* `aborted` visual distinct from win/loss/draw */
+  &.--aborted {
+    border-color: var(--aborted-border);
+    background-color: var(--aborted-bg);
+  }
+}
