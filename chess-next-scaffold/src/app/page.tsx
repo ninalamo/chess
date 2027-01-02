@@ -6,14 +6,12 @@ import { useRouter } from "next/navigation";
 import { Coffee, Crown, LogIn, Play, Sparkles } from "lucide-react";
 import { PokemonPicker } from "@/components/PokemonPicker";
 import {
-  DEFAULT_BLACK_CONFIG,
   DEFAULT_WHITE_CONFIG,
-  generateRoomCode,
 } from "@/lib/pokemon";
 import {
-  getOrCreatePlayerId,
   getPlayerAlias,
   getSupabaseClient,
+  getServerPlayerIdentity,
   setPlayerAlias,
 } from "@/lib/supabase";
 import type { PieceConfig } from "@/types/game";
@@ -21,7 +19,7 @@ import type { PieceConfig } from "@/types/game";
 export default function HomePage() {
   const router = useRouter();
   const [joinCode, setJoinCode] = useState("");
-  const [alias, setAlias] = useState("");
+  const [alias, setAlias] = useState(() => getPlayerAlias());
   const [teamConfig, setTeamConfig] = useState<PieceConfig>(DEFAULT_WHITE_CONFIG);
   const [showCustomizer, setShowCustomizer] = useState(true);
   const [showSupport, setShowSupport] = useState(false);
@@ -36,12 +34,9 @@ export default function HomePage() {
 
   useEffect(() => {
     let mounted = true;
-    setAlias(getPlayerAlias());
-    const playerId = getOrCreatePlayerId();
-    if (!playerId) return;
-
     async function findActiveGame() {
       try {
+        const playerId = await getServerPlayerIdentity();
         const supabase = getSupabaseClient();
         const { data } = await supabase
           .from("games")
@@ -76,14 +71,15 @@ export default function HomePage() {
     setError(null);
     setIsBusy(true);
     try {
-      const supabase = getSupabaseClient();
-      const { error: updateError } = await supabase
-        .from("games")
-        .update({ status: "draw" })
-        .eq("id", activeGame.id);
-
-      if (updateError) {
-        setError(updateError.message);
+      const response = await fetch("/api/games", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ action: "end", gameId: activeGame.id }),
+      });
+      const result = (await response.json()) as { error?: string };
+      if (!response.ok) {
+        setError(result.error ?? "Could not end game.");
         return;
       }
       setActiveGame(null);
@@ -100,26 +96,22 @@ export default function HomePage() {
     setError(null);
     setIsBusy(true);
     try {
-      const supabase = getSupabaseClient();
-      const playerId = getOrCreatePlayerId();
-      const roomCode = generateRoomCode(6);
-
-      const { error: insertError } = await supabase.from("games").insert({
-        room_code: roomCode,
-        status: "waiting",
-        turn: "w",
-        white_player_id: playerId,
-        black_player_id: null,
-        white_config: teamConfig,
-        black_config: DEFAULT_BLACK_CONFIG,
+      const response = await fetch("/api/games", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({
+          action: "create",
+          whiteConfig: teamConfig,
+          teamConfig,
+        }),
       });
-
-      if (insertError) {
-        setError(insertError.message);
+      const result = (await response.json()) as { roomCode?: string; error?: string };
+      if (!response.ok || !result.roomCode) {
+        setError(result.error ?? "Could not create room.");
         return;
       }
-
-      router.push(`/game/${roomCode}`);
+      router.push(`/game/${result.roomCode}`);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Could not create room. Try again."
@@ -141,62 +133,19 @@ export default function HomePage() {
 
     setIsBusy(true);
     try {
-      const supabase = getSupabaseClient();
-      const playerId = getOrCreatePlayerId();
-
-      const { data: game, error: fetchError } = await supabase
-        .from("games")
-        .select("*")
-        .eq("room_code", normalized)
-        .maybeSingle();
-
-      if (fetchError) {
-        setError(fetchError.message);
-        return;
-      }
-
-      if (!game) {
-        setError(`Room "${normalized}" was not found.`);
-        return;
-      }
-
-      // Already seated? Allow rejoin ONLY for waiting/active sessions.
-      if (
-        game.white_player_id === playerId ||
-        game.black_player_id === playerId
-      ) {
-        if (game.status !== "waiting" && game.status !== "active") {
-          setError(
-            `Room "${normalized}" has already ended (${game.status}) and cannot be rejoined.`
-          );
-          return;
-        }
-        router.push(`/game/${normalized}`);
-        return;
-      }
-
-      if (game.status !== "waiting" || (game.white_player_id && game.black_player_id)) {
-        setError(`Room "${normalized}" is already full or finished.`);
-        return;
-      }
-
-      const updatePayload = game.white_player_id
-        ? {
-            black_player_id: playerId,
-            black_config: teamConfig,
-          }
-        : {
-            white_player_id: playerId,
-            white_config: teamConfig,
-          };
-
-      const { error: updateError } = await supabase
-        .from("games")
-        .update(updatePayload)
-        .eq("id", game.id);
-
-      if (updateError) {
-        setError(updateError.message);
+      const response = await fetch("/api/games", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({
+          action: "join",
+          roomCode: normalized,
+          teamConfig,
+        }),
+      });
+      const result = (await response.json()) as { error?: string };
+      if (!response.ok) {
+        setError(result.error ?? "Could not join room.");
         return;
       }
 

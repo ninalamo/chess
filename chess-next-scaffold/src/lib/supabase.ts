@@ -45,3 +45,28 @@ export function setPlayerAlias(alias: string): void {
   if (typeof window === "undefined") return;
   window.localStorage.setItem(PLAYER_ALIAS_KEY, alias.trim().slice(0, 20));
 }
+
+let playerIdentityPromise: Promise<string> | null = null;
+
+export function getServerPlayerIdentity(): Promise<string> {
+  if (typeof window === "undefined") {
+    return Promise.resolve("");
+  }
+  if (!playerIdentityPromise) {
+    playerIdentityPromise = fetch("/api/player", {
+      cache: "no-store",
+      credentials: "same-origin",
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Could not establish player identity.");
+        const data = (await response.json()) as { playerId?: string };
+        if (!data.playerId) throw new Error("Could not establish player identity.");
+        return data.playerId;
+      })
+      .catch((error) => {
+        playerIdentityPromise = null;
+        throw error;
+      });
+  }
+  return playerIdentityPromise;
+}

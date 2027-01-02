@@ -16,7 +16,7 @@ import {
   startBackgroundMusic,
   stopBackgroundMusic,
 } from "@/lib/sound";
-import { getOrCreatePlayerId, getPlayerAlias, getSupabaseClient } from "@/lib/supabase";
+import { getPlayerAlias, getServerPlayerIdentity, getSupabaseClient } from "@/lib/supabase";
 import type { GameRecord, GameStatus, PieceKey, PlayerColor } from "@/types/game";
 
 const TURN_SECONDS = 30;
@@ -35,7 +35,7 @@ function GameRoomContent() {
 
   const [game, setGame] = useState<GameRecord | null>(null);
   const [playerId, setPlayerId] = useState<string>("");
-  const [myAlias, setMyAlias] = useState<string>("");
+  const [myAlias] = useState<string>(() => getPlayerAlias());
   const [presentAliases, setPresentAliases] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -52,6 +52,8 @@ function GameRoomContent() {
     defenderPokemonId: number;
   } | null>(null);
   const autoMovedForFenRef = useRef<string | null>(null);
+  const moveInFlightRef = useRef(false);
+  const startInFlightRef = useRef(false);
   const channelRef = useRef<ReturnType<
     ReturnType<typeof getSupabaseClient>["channel"]
   > | null>(null);
@@ -73,8 +75,9 @@ function GameRoomContent() {
   };
 
   useEffect(() => {
-    setPlayerId(getOrCreatePlayerId());
-    setMyAlias(getPlayerAlias());
+    void getServerPlayerIdentity()
+      .then(setPlayerId)
+      .catch(() => setError("Could not establish player identity."));
   }, []);
 
   useEffect(() => {
@@ -252,7 +255,8 @@ function GameRoomContent() {
   };
 
   const handleMove = async (from: string, to: string, promotion?: string) => {
-    if (!game || !isMyTurn) return;
+    if (!game || !isMyTurn || moveInFlightRef.current) return;
+    moveInFlightRef.current = true;
     setError(null);
 
     const nextChess = new Chess(game.fen);
@@ -264,6 +268,7 @@ function GameRoomContent() {
     });
 
     if (!moveResult) {
+      moveInFlightRef.current = false;
       return;
     }
 
@@ -330,40 +335,56 @@ function GameRoomContent() {
       last_move: lastMove,
     });
 
-    const supabase = getSupabaseClient();
-    const { error: updateError } = await supabase
-      .from("games")
-      .update({
-        fen: nextFen,
-        turn: nextTurn,
-        status: nextStatus,
-        last_move: lastMove,
-      })
-      .eq("id", game.id);
-
-    if (updateError) {
-      setError(updateError.message);
-      // Roll back optimistic state on failure
+    try {
+      const response = await fetch("/api/games", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({
+          action: "move",
+          gameId: game.id,
+          from,
+          to,
+          promotion,
+        }),
+      });
+      const result = (await response.json()) as { error?: string };
+      if (!response.ok) {
+        setError(result.error ?? "Could not save move.");
+        // Roll back optimistic state on failure
+        setGame(game);
+      }
+    } catch {
+      setError("Could not save move.");
       setGame(game);
+    } finally {
+      moveInFlightRef.current = false;
     }
   };
 
   const handleStartGame = async () => {
-    if (!game || playerColor !== "w" || !bothPlayersJoined) return;
+    if (!game || playerColor !== "w" || !bothPlayersJoined || startInFlightRef.current) return;
+    startInFlightRef.current = true;
     setError(null);
 
-    const supabase = getSupabaseClient();
-    const { error: updateError } = await supabase
-      .from("games")
-      .update({ status: "active" })
-      .eq("id", game.id);
-
-    if (updateError) {
-      setError(updateError.message);
-      return;
+    try {
+      const response = await fetch("/api/games", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ action: "start", gameId: game.id }),
+      });
+      const result = (await response.json()) as { error?: string };
+      if (!response.ok) {
+        setError(result.error ?? "Could not start game.");
+        return;
+      }
+      setGame({ ...game, status: "active" });
+    } catch {
+      setError("Could not start game.");
+    } finally {
+      startInFlightRef.current = false;
     }
-
-    setGame({ ...game, status: "active" });
   };
 
   // Reset turn timer whenever the board position or active turn changes
@@ -700,7 +721,7 @@ function GameRoomContent() {
               <button
                 type="button"
                 onClick={handleStartGame}
-                disabled={!bothPlayersJoined}
+                disabled={!bothPlayersJoined || game.status !== "waiting"}
                 className="inline-flex items-center gap-1 rounded-full bg-red-600 px-3 py-1 text-xs font-bold text-white shadow-lg transition hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Play className="h-3.5 w-3.5" />
