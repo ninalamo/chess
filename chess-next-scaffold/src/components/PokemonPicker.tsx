@@ -291,11 +291,11 @@ export function PokemonPicker({
         Showing {visibleOptions.length} of {filteredOptions.length} Pokémon
       </p>
 
-      <div className="grid items-stretch gap-3 lg:grid-cols-[13rem_minmax(0,1fr)]">
+      <div className="grid items-stretch gap-3 lg:grid-cols-[20rem_minmax(0,1fr)]">
         {previewPokemon && (
           <aside
             aria-label="Pokemon Pokedex preview"
-            className="relative mx-auto w-full max-w-[13rem] overflow-hidden rounded-2xl border-4 border-[#232323] bg-[#d6e4d8] p-3 shadow-[inset_0_0_0_3px_rgba(255,255,255,0.55),0_8px_18px_rgba(15,23,42,0.16)] lg:max-w-none"
+            className="relative mx-auto w-full max-w-[20rem] overflow-hidden rounded-[1.25rem] border border-slate-300 bg-[#d6e4d8] p-4 shadow-[0_12px_30px_rgba(15,23,42,0.12)] lg:max-w-none"
           >
             <div className="mb-2 flex items-center gap-2 border-b-2 border-[#232323]/20 pb-2">
               <span className="h-3 w-3 rounded-full border-2 border-slate-900 bg-[#30A7D7] shadow-[0_0_8px_rgba(48,167,215,0.9)]" />
@@ -303,7 +303,7 @@ export function PokemonPicker({
                 Pokedex Entry
               </span>
             </div>
-            <div className="mb-2 flex aspect-square items-center justify-center rounded-xl border-2 border-slate-900/20 bg-[#c9dfd3] p-3">
+            <div className="mb-3 flex h-52 items-center justify-center rounded-xl border border-slate-900/15 bg-[#c9dfd3] p-4 sm:h-60 lg:h-64">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={

@@ -251,6 +251,78 @@ export const POKEMON_PRESETS: PokemonPreset[] = [
     description: "A colorful mix across types and generations",
     config: { p: 25, r: 448, n: 282, b: 658, q: 887, k: 1007 },
   },
+  {
+    id: "grass",
+    name: "Forest Guard",
+    description: "Grass types from tiny sprouts to ancient titans",
+    config: { p: 43, r: 71, n: 272, b: 470, q: 709, k: 1001 },
+  },
+  {
+    id: "ice",
+    name: "Frost Fortress",
+    description: "A cold-blooded team for a patient defense",
+    config: { p: 37, r: 131, n: 144, b: 478, q: 873, k: 998 },
+  },
+  {
+    id: "fairy",
+    name: "Fairy Tale",
+    description: "A whimsical roster with royal energy",
+    config: { p: 39, r: 40, n: 183, b: 700, q: 716, k: 742 },
+  },
+  {
+    id: "steel",
+    name: "Chrome Corps",
+    description: "Heavy armored Pokémon built for endurance",
+    config: { p: 81, r: 208, n: 375, b: 376, q: 625, k: 809 },
+  },
+  {
+    id: "fighting",
+    name: "Gym Fighters",
+    description: "Fast martial artists and powerhouse challengers",
+    config: { p: 56, r: 68, n: 106, b: 107, q: 448, k: 783 },
+  },
+  {
+    id: "starter-kings",
+    name: "Starter Royals",
+    description: "The strongest final evolutions of classic starters",
+    config: { p: 3, r: 6, n: 9, b: 257, q: 395, k: 658 },
+  },
+  {
+    id: "hoenn-guardians",
+    name: "Hoenn Guardians",
+    description: "Hoenn legends and ancient weather power",
+    config: { p: 382, r: 383, n: 384, b: 380, q: 381, k: 385 },
+  },
+  {
+    id: "ultra-beasts",
+    name: "Ultra Space",
+    description: "Unnatural challengers from beyond Ultra Space",
+    config: { p: 793, r: 794, n: 795, b: 796, q: 797, k: 798 },
+  },
+  {
+    id: "team-rocket",
+    name: "Team Rocket",
+    description: "A mischievous lineup of classic villains",
+    config: { p: 23, r: 24, n: 52, b: 53, q: 109, k: 110 },
+  },
+  {
+    id: "bird-club",
+    name: "Sky Team",
+    description: "Bird and flying specialists across generations",
+    config: { p: 16, r: 18, n: 83, b: 142, q: 398, k: 715 },
+  },
+  {
+    id: "mythical",
+    name: "Mythical Court",
+    description: "Rare legendary and mythical Pokémon",
+    config: { p: 151, r: 249, n: 250, b: 385, q: 483, k: 493 },
+  },
+  {
+    id: "gen-one",
+    name: "Kanto Legends",
+    description: "A nostalgic roster spanning original-era favorites",
+    config: { p: 25, r: 143, n: 150, b: 149, q: 130, k: 131 },
+  },
 ];
 
 export function getPokemonSpriteUrl(id: number): string {

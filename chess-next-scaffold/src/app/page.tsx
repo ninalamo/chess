@@ -24,6 +24,7 @@ export default function HomePage() {
   const [alias, setAlias] = useState("");
   const [teamConfig, setTeamConfig] = useState<PieceConfig>(DEFAULT_WHITE_CONFIG);
   const [showCustomizer, setShowCustomizer] = useState(true);
+  const [showSupport, setShowSupport] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activeGame, setActiveGame] = useState<{
@@ -389,41 +390,48 @@ export default function HomePage() {
           )}
         </section>
 
-        <details className="group rounded-[1.25rem] border border-white/80 bg-white shadow-[0_8px_30px_rgba(15,23,42,0.05)]">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 sm:px-5">
-            <span className="flex items-center gap-2 text-sm font-extrabold text-[#232323]">
-              <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#FFCB05]/35 text-[#232323]">
-                <Coffee className="h-5 w-5" />
-              </span>
-              Buy me a coffee or something...
-            </span>
-            <span className="rounded-full border border-slate-200 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 transition group-open:rotate-180">
-              ▼
-            </span>
-          </summary>
-          <div className="border-t border-slate-200 px-4 pb-4 pt-3 sm:px-5">
-            <div className="mx-auto flex max-w-2xl flex-col items-center gap-4 rounded-xl bg-[#f7f7f7] p-4 sm:flex-row sm:items-center">
+        <div className="fixed right-3 top-3 z-50 flex flex-col items-end gap-2 sm:right-5 sm:top-5">
+          {showSupport && (
+            <div className="w-[calc(100vw-1.5rem)] max-w-[19rem] rounded-[1.25rem] border border-slate-200 bg-white p-3 shadow-[0_18px_50px_rgba(15,23,42,0.18)]">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#1B53BA]">
+                  Support the project
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setShowSupport(false)}
+                  className="flex h-7 w-7 items-center justify-center rounded-full bg-[#f5f5f7] text-sm font-bold text-slate-500"
+                  aria-label="Close support panel"
+                >
+                  ×
+                </button>
+              </div>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/support-qr.png"
                 alt="Support QR code for Nino Francisco Alamo"
-                className="h-52 w-52 rounded-lg border-2 border-slate-200 bg-white object-contain p-2 sm:h-60 sm:w-60"
+                className="mx-auto h-48 w-48 rounded-xl border border-slate-200 bg-white object-contain p-2"
               />
-              <div className="text-center sm:text-left">
-                <p className="text-xs font-black uppercase tracking-[0.18em] text-[#1B53BA]">
-                  Support the project
-                </p>
-                <p className="mt-1 text-sm font-semibold text-slate-700">
-                  If you enjoy Pokémon Chess, you can send a small tip to help
-                  cover hosting and development.
-                </p>
-                <p className="mt-3 text-xs text-slate-500">
-                  Scan the QR with your supported mobile payment app.
-                </p>
-              </div>
+              <p className="mt-2 text-center text-[11px] leading-4 text-slate-500">
+                Scan to send a small tip for hosting and development.
+              </p>
             </div>
-          </div>
-        </details>
+          )}
+          <button
+            type="button"
+            onClick={() => setShowSupport((current) => !current)}
+            aria-expanded={showSupport}
+            className="flex min-h-11 items-center gap-2 rounded-full border border-white/80 bg-[#1d1d1f] px-3 py-2 text-xs font-bold text-white shadow-[0_12px_30px_rgba(15,23,42,0.18)] sm:px-4"
+          >
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#FFCB05] text-[#232323]">
+              <Coffee className="h-4 w-4" />
+            </span>
+            <span className="hidden sm:inline">
+              Buy me a coffee or something...
+            </span>
+            <span className="sm:hidden">Support</span>
+          </button>
+        </div>
       </div>
     </main>
   );
