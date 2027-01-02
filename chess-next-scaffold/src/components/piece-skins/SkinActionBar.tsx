@@ -1,0 +1,1 @@
+// SkinActionBar component placeholder

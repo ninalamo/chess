@@ -1,6 +1,6 @@
 ---
 slug: 11-ui-piece-customization-page
-status: approved
+status: planned
 created: 2026-12-30
 updated: 2026-12-30
 version: 0.1.0

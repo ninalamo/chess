@@ -1,0 +1,1 @@
+// SpritePicker component placeholder

@@ -505,7 +505,7 @@ export function ChessBoard({
           return (
             <div
               key={squareName}
-              className={`chess-board__square ${bgClass}${selected ? ' chess-board__square--selected' : ''}${legalTarget && !cellPiece ? ' chess-board__square--legal-target' : ''}${isDragOrigin ? ' chess-board__square--drag-origin' : ''}${lastMoveClass}${rollbackFlashClass}`}>
+              className={`chess-board__square ${bgClass}${selected ? ' chess-board__square--selected' : ''}${legalTarget && !cellPiece ? ' chess-board__square--legal-target' : ''}${isDragOrigin ? ' chess-board__square--drag-origin' : ''}${lastMoveClass}${rollbackFlashClass}`}
               role="gridcell"
               aria-label={ariaLabelParts.join(', ')}
               tabIndex={interactionMode === 'interactive' ? 0 : undefined}

@@ -1,0 +1,1 @@
+// SkinPreviewPanel component placeholder

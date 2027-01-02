@@ -1,0 +1,1 @@
+// createPieceSkinRenderer adapter placeholder
